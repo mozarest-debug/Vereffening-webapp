@@ -33,16 +33,16 @@ const ok = (c, t) => { console.log((c ? "OK  " : "FOUT") + " " + t); if (!c) fai
   await recalc();
   await p.click('.nav [data-v="bestanden"]').catch(() => {}); await p.waitForTimeout(300);
   ok(await p.isVisible('select[data-k="grondslag"]'), "HeXML-bestand heeft de keuze Inlezen");
-  ok(/8 punten lijken revisie/.test(await p.textContent(".srccard")), "melding: 8 punten lijken revisie");
+  ok(/7 punten lijken revisie/.test(await p.textContent(".srccard")), "melding: 7 punten lijken revisie");
   ok(await p.evaluate(() => "7001" in V.APP.results[0].coords), "zonder filter zit detailpunt 7001 in de uitkomst");
 
   await p.selectOption('select[data-k="grondslag"]', "1"); await p.waitForTimeout(300);
   ok(await p.isVisible('input[data-k="gscodes"]'), "grondslagcodes zichtbaar na 'alleen grondslag'");
-  ok((await p.inputValue('input[data-k="gscodes"]')) === "900 906 907 909 910 911", "standaard grondslagcodes ingevuld");
+  ok((await p.inputValue('input[data-k="gscodes"]')) === "900 906 907 908 909 910 911", "standaard grondslagcodes ingevuld");
   ok(await p.evaluate(() => V.APP.UI.pending.length === 1), "keuze wacht op Herberekenen");
   await recalc();
   ok(await p.evaluate(() => !("7001" in V.APP.results[0].coords) && "gs-0101" in V.APP.results[0].coords), "na herberekenen: alleen grondslag");
-  ok(/alleen grondslag: 9 revisiepunten/.test(await p.textContent(".srccard")), "samenvatting noemt de weggelaten revisie");
+  ok(/alleen grondslag: 8 revisiepunten/.test(await p.textContent(".srccard")), "samenvatting noemt de weggelaten revisie");
   for (const th of ["modern", "classic", "veldwerk", "veldwerk-donker"]) {
     await p.evaluate((t) => { document.documentElement.dataset.theme = t; }, th);
     await p.waitForTimeout(150);
@@ -51,10 +51,10 @@ const ok = (c, t) => { console.log((c ? "OK  " : "FOUT") + " " + t); if (!c) fai
   }
   await p.evaluate(() => { document.documentElement.dataset.theme = "modern"; });
 
-  // gsmin + code 908
-  await p.check('input[data-k="gsmin"]'); await p.fill('input[data-k="gscodes"]', "900 906 907 908 909 910 911"); await p.press('input[data-k="gscodes"]', "Tab");
+  // gsmin
+  await p.check('input[data-k="gsmin"]'); await p.waitForTimeout(200);
   await recalc();
-  ok(await p.evaluate(() => "7005" in V.APP.results[0].coords && "7010" in V.APP.results[0].coords), "≥ 2 opstellingen en code 908: 7005 en 7010 doen mee");
+  ok(await p.evaluate(() => "7005" in V.APP.results[0].coords && "7010" in V.APP.results[0].coords), "≥ 2 opstellingen: 7005 doet mee (7010 via code 908)");
 
   // uitvoer van de stylesheet
   let out = null;

@@ -26,8 +26,7 @@
   INSTELLINGEN (xsl:param hieronder, pas aan met Kladblok)
     codes            puntcodes die grondslag zijn, gescheiden door spaties.
                      Standaard: 900 NAP, 906 opstelplaats, 907 grondslagpunt,
-                     909 meetsticker, 910 meetspijker, 911 waterpaspunt.
-                     Voeg bijv. 908 (meetpunt) toe als je die ook voor grondslag gebruikt.
+                     908 meetpunt, 909 meetsticker, 910 meetspijker, 911 waterpaspunt.
     prefixen         begin van puntnamen die grondslag zijn, bijv. 'GS GP'. Leeg = uit.
     minOpstellingen  0 = uit. 2 = ook elk punt dat vanuit 2 of meer opstellingen
                      gemeten is.
@@ -57,7 +56,7 @@
 
   <xsl:output method="xml" encoding="UTF-8" indent="no"/>
 
-  <xsl:param name="codes" select="'900 906 907 909 910 911'"/>
+  <xsl:param name="codes" select="'900 906 907 908 909 910 911'"/>
   <xsl:param name="prefixen" select="''"/>
   <xsl:param name="minOpstellingen" select="0"/>
   <xsl:param name="codelijst" select="'ja'"/>

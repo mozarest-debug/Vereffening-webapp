@@ -15,13 +15,13 @@ Een punt is grondslag als het aan **één** van deze regels voldoet:
 
 1. het is een **opstelpunt** (ook een vrije opstelling);
 2. het is gebruikt als **aansluitpunt** van een opstelling (vrije opstelling, bekend achterwaarts punt, controle);
-3. de **puntcode** is een grondslagcode: standaard `900 906 907 909 910 911` (NAP, opstelplaats, grondslagpunt, meetsticker, meetspijker, waterpaspunt);
+3. de **puntcode** is een grondslagcode: standaard `900 906 907 908 909 910 911` (NAP, opstelplaats, grondslagpunt, meetpunt, meetsticker, meetspijker, waterpaspunt);
 4. de **naam begint met** een opgegeven prefix (standaard uit);
 5. het is gemeten vanuit **twee of meer opstellingen** (standaard uit).
 
 Van elk grondslagpunt komen **alle** metingen mee, ook een gewone meting vanuit een revisie-opstelling (de controle op je grondslag). Metingen naar detailpunten, lijnen en vlakken vallen weg. Een GNSS-referentiestation (RTK-basis) blijft staan.
 
-Gebruik je code 908 (meetpunt) ook voor grondslag, voeg die dan toe aan de codes.
+Gebruik je code 908 (meetpunt) ook voor revisie-hoogtepunten, haal hem dan uit de codes; anders komen die punten mee in de export.
 
 ## A. Stylesheet op de Captivate
 
@@ -41,7 +41,7 @@ De stylesheet gebruikt geen JScript en werkt dus op Captivate voor Windows (CC18
 
 | Parameter | Standaard | Betekenis |
 |---|---|---|
-| `codes` | `900 906 907 909 910 911` | grondslagcodes, gescheiden door spaties |
+| `codes` | `900 906 907 908 909 910 911` | grondslagcodes, gescheiden door spaties |
 | `prefixen` | leeg | begin van puntnamen die grondslag zijn, bijv. `GS GP` |
 | `minOpstellingen` | `0` | `2` = ook elk punt dat vanuit twee of meer opstellingen gemeten is |
 | `codelijst` | `ja` | `nee` laat de codelijst van de job weg (kleiner bestand) |

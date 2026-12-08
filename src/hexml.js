@@ -36,7 +36,7 @@
 
   // ---- grondslag of revisie? Zelfde regels als de stylesheet Grondslag_HeXML_export_V1.xsl:
   // opstelpunt · aansluitpunt van een opstelling · grondslagcode · naam begint met prefix · gemeten vanuit ≥ n opstellingen
-  const GRONDSLAG_CODES = "900 906 907 909 910 911";
+  const GRONDSLAG_CODES = "900 906 907 908 909 910 911";
   const DOELEN = new Set(["resection", "backsight", "orientation", "check", "control", "traverse"]);
   const words = (s) => String(s || "").split(/[\s,;]+/).filter(Boolean);
   function grondslagSet(doc, o = {}) {
