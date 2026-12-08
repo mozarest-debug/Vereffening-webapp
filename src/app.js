@@ -3,8 +3,9 @@
 (function (V) {
   "use strict";
   const M = V.M;
-  const VERSION = "1.3";
+  const VERSION = "1.3.1";
   const THEME_KEY = "vereffening.thema";
+  const BUSY_KEY = "vereffening.rekenen";
   const PRESET_KEY = "vereffening.exportvoorinstellingen";
   const THEMES = [["modern", "Modern", "In de stijl van de NLCS-handleidingen", true], ["classic", "Classic", "De oorspronkelijke stijl van de app"], ["veldwerk", "Veldwerk", "Warm en rond, zoals de Veldwerk-app"], ["veldwerk-donker", "Veldwerk donker", "Zelfde stijl in donker: prettig bij weinig licht"]];
   const LS_KEY = "vereffening.project.v1";
@@ -58,7 +59,10 @@
     PROJ.stages = S.stages;
     PROJ.corrections = S.corrections || [];
     const t0 = performance.now();
+    // vlag: blijft staan als de browser tijdens het rekenen wordt afgesloten, zodat de app de volgende keer niet automatisch opnieuw gaat rekenen
+    try { localStorage.setItem(BUSY_KEY, String(Date.now())); } catch (e) { /* geen opslag */ }
     try { RES = PROJ.run(); } catch (e) { RES = []; toast("Fout bij rekenen: " + e.message); console.error(e); }
+    try { localStorage.removeItem(BUSY_KEY); } catch (e) { /* geen opslag */ }
     UI.lastMs = performance.now() - t0;
     UI.pending = [];
   }
@@ -1349,7 +1353,13 @@
     document.body.addEventListener("dragover", (e) => e.preventDefault());
     document.body.addEventListener("drop", (e) => { if (!e.target.closest("[data-drop]")) { e.preventDefault(); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files, UI.view === "stap" ? UI.stage : undefined); } });
     render();
-    if (S.stages.length) recalc(false);
+    let busy = null;
+    try { busy = localStorage.getItem(BUSY_KEY); localStorage.removeItem(BUSY_KEY); } catch (e) { /* geen opslag */ }
+    if (busy && S.stages.length) {
+      UI.pending = ["de vorige berekening is niet afgerond (browser gesloten of vastgelopen); pas eventueel eerst iets aan"];
+      UI.view = "stappen";
+      render();
+    } else if (S.stages.length) recalc(false);
   };
   V.APP = { get state() { return S; }, get results() { return RES; }, UI, render, compute, recalc, applyTheme };
 })(globalThis.V = globalThis.V || {});

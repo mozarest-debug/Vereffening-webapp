@@ -92,6 +92,60 @@
   // inverse 2x2
   const inv2 = (S) => { const d = S[0][0] * S[1][1] - S[0][1] * S[1][0]; return [[S[1][1] / d, -S[0][1] / d], [-S[1][0] / d, S[0][0] / d]]; };
 
+  // S-transformatie naar de minimum-norm-oplossing over álle coördinaat-onbekenden (ook zijslagen),
+  // zodat een vrij netwerk dezelfde datum krijgt als wanneer alles in één matrix was gerekend.
+  // items: [{ X: [..dim], X0: [..dim], G: [[..k] per dim], J: [{c: kolom, v: [..dim]}], E: dim×dim }]
+  function sTransform(items, Q, n, k, dim) {
+    const solveK = (A, b) => { // k×k stelsel, Gauss met pivoting
+      const m = A.map((r, i) => [...r, b[i]]);
+      for (let c = 0; c < k; c++) {
+        let p = c; for (let r = c + 1; r < k; r++) if (Math.abs(m[r][c]) > Math.abs(m[p][c])) p = r;
+        [m[c], m[p]] = [m[p], m[c]];
+        for (let r = 0; r < k; r++) if (r !== c) { const f = m[r][c] / m[c][c]; for (let j = c; j <= k; j++) m[r][j] -= f * m[c][j]; }
+      }
+      return m.map((r, i) => r[k] / r[i]);
+    };
+    const A = Array.from({ length: k }, () => new Array(k).fill(0)), gd = new Array(k).fill(0);
+    const B = Array.from({ length: n }, () => new Float64Array(k)); // B = Σ Jᵢᵀ Gᵢ
+    for (const it of items) for (let a = 0; a < dim; a++) {
+      for (let u = 0; u < k; u++) { gd[u] += it.G[a][u] * (it.X[a] - it.X0[a]); for (let v = 0; v < k; v++) A[u][v] += it.G[a][u] * it.G[a][v]; }
+      for (const { c, v } of it.J) for (let u = 0; u < k; u++) B[c][u] += v[a] * it.G[a][u];
+    }
+    const Ainv = Array.from({ length: k }, (_, j) => solveK(A, Array.from({ length: k }, (_, i) => (i === j ? 1 : 0))));
+    const AinvT = (u, v) => Ainv[v][u]; // Ainv symmetrisch
+    const cvec = solveK(A, gd);
+    const QB = Array.from({ length: n }, () => new Float64Array(k));
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const q = Q[r * n + c]; if (q === 0) continue; for (let u = 0; u < k; u++) QB[r][u] += q * B[c][u]; }
+    const H = Array.from({ length: k }, () => new Array(k).fill(0));
+    for (let r = 0; r < n; r++) for (let u = 0; u < k; u++) for (let v = 0; v < k; v++) H[u][v] += B[r][u] * QB[r][v];
+    for (const it of items) for (let a = 0; a < dim; a++) for (let b = 0; b < dim; b++) { const e = it.E[a][b]; if (e) for (let u = 0; u < k; u++) for (let v = 0; v < k; v++) H[u][v] += it.G[a][u] * e * it.G[b][v]; }
+    const AHA = Array.from({ length: k }, (_, u) => Array.from({ length: k }, (_, v) => { let t = 0; for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) t += AinvT(u, i) * H[i][j] * AinvT(j, v); return t; }));
+    for (const it of items) {
+      // nieuwe coördinaten
+      it.Xn = it.X.map((x, a) => x - it.G[a].reduce((t, g, u) => t + g * cvec[u], 0));
+      // Qall_ii (dim×dim), (Q G)_i (dim×k)
+      const Qii = Array.from({ length: dim }, () => new Array(dim).fill(0)), QG = Array.from({ length: dim }, () => new Array(k).fill(0));
+      for (let a = 0; a < dim; a++) {
+        for (const ja of it.J) {
+          for (let u = 0; u < k; u++) QG[a][u] += ja.v[a] * QB[ja.c][u];
+          for (let b = 0; b < dim; b++) for (const jb of it.J) Qii[a][b] += ja.v[a] * Q[ja.c * n + jb.c] * jb.v[b];
+        }
+        for (let b = 0; b < dim; b++) { Qii[a][b] += it.E[a][b]; for (let u = 0; u < k; u++) QG[a][u] += it.E[a][b] * it.G[b][u]; }
+      }
+      it.Qn = Array.from({ length: dim }, (_, a) => Array.from({ length: dim }, (_, b) => {
+        let t = Qii[a][b];
+        for (let u = 0; u < k; u++) for (let v = 0; v < k; v++) t += -it.G[a][u] * AinvT(u, v) * QG[b][v] - QG[a][u] * AinvT(u, v) * it.G[b][v] + it.G[a][u] * AHA[u][v] * it.G[b][v];
+        return t;
+      }));
+    }
+  }
+  const ellipseOf = (qa, qc, qb) => {
+    const h = Math.sqrt(((qa - qc) / 2) ** 2 + qb * qb), l1 = (qa + qc) / 2 + h, l2 = (qa + qc) / 2 - h;
+    let vx, vy;
+    if (Math.abs(qb) > 1e-30) { vx = qb; vy = l1 - qa; } else if (qa >= qc) { vx = 1; vy = 0; } else { vx = 0; vy = 1; }
+    return [Math.sqrt(Math.max(l1, 0)), Math.sqrt(Math.max(l2, 0)), mod(Math.atan2(vx, vy) * RHO, 200)];
+  };
+
   // ------------------------------------------------------------- vereffening
   class Adjustment {
     constructor(net, opts = {}) {
@@ -100,9 +154,95 @@
       this.estimateScale = !!opts.estimateScale;
     }
 
+    // Zijslagen (punt met precies één richting en één afstand vanaf één opstelling, verder niets) hebben
+    // geen overtalligheid en geen invloed op de rest. Ze worden buiten de matrix gehouden en daarna polair
+    // berekend, met de standaardafwijking via voortplanting. Bij revisiejobs scheelt dat enorm veel rekentijd.
+    _sideShots2d(obs) {
+      const pts = this.net.points, by = new Map(), bad = new Set();
+      for (const o of obs) {
+        if (o.kind === "R" || o.kind === "S") {
+          bad.add(o.frm);
+          if (!by.has(o.to)) by.set(o.to, []);
+          by.get(o.to).push(o);
+        } else bad.add(o.frm);
+      }
+      const side = new Map();
+      for (const [p, L] of by) {
+        if (bad.has(p) || !pts[p] || pts[p].fix_xy || L.length !== 2) continue;
+        const r = L.find((o) => o.kind === "R"), d = L.find((o) => o.kind === "S");
+        if (r && d && r.frm === d.frm) side.set(p, { r, d });
+      }
+      return side;
+    }
+
     adjust2d(maxIter = 20, tol = 1e-5) {
+      const all = this.net.obs.filter((o) => is2D(o.kind));
+      const side = this._sideShots2d(all);
+      if (!side.size || V.NO_SIDESHOTS) return this._adjust2d(all, maxIter, tol);
+      const skip = new Set();
+      for (const { r, d } of side.values()) { skip.add(r); skip.add(d); }
+      const res = this._adjust2d(all.filter((o) => !skip.has(o)), maxIter, tol);
+      if (res.free && res._nullity !== 3) { V.NO_SIDESHOTS = true; try { return this._adjust2d(all, maxIter, tol); } finally { V.NO_SIDESHOTS = false; } }
+      const Q = res._Q, idx = res._idx, n = Q ? Math.round(Math.sqrt(Q.length)) : 0;
+      const items = [];
+      const kInfo = res.extra.scale; // [1/(1+k), σ]
+      const k1 = kInfo ? 1 / kInfo[0] : 1;
+      for (const [p, { r, d }] of side) {
+        const st = r.frm, cs = res.coords[st];
+        const O = res.extra.orientations[r.set_id];
+        if (!cs || O === undefined) continue;
+        const az = (O + r.value) / RHO, s = d.value / k1, sa = Math.sin(az), ca = Math.cos(az);
+        const x = cs[0] + s * sa, y = cs[1] + s * ca;
+        // afgeleiden naar [xs, ys, oriëntatie (gon), schaal k] en naar de waarnemingen [r (gon), s]
+        const J = [[1, 0, s * ca / RHO, -s * sa / k1], [0, 1, -s * sa / RHO, -s * ca / k1]];
+        const cols = [idx[st + "\u0000x"], idx[st + "\u0000y"], idx["\u0001o" + r.set_id], res._kIdx >= 0 ? res._kIdx : undefined];
+        const q = [[0, 0], [0, 0]];
+        for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
+          let t = 0;
+          for (let i = 0; i < 4; i++) { if (cols[i] === undefined) continue; for (let j = 0; j < 4; j++) { if (cols[j] === undefined) continue; t += J[a][i] * Q[cols[i] * n + cols[j]] * J[b][j]; } }
+          q[a][b] = t;
+        }
+        const Jo = [[s * ca / RHO, sa], [-s * sa / RHO, ca]], so = [r.sigma * r.sigma, d.sigma * d.sigma];
+        const E = [[0, 0], [0, 0]];
+        for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) E[a][b] = Jo[a][0] * so[0] * Jo[b][0] + Jo[a][1] * so[1] * Jo[b][1];
+        for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) q[a][b] += E[a][b];
+        const Jc = []; for (let i = 0; i < 4; i++) if (cols[i] !== undefined) Jc.push({ c: cols[i], v: [J[0][i], J[1][i]] });
+        const p0 = this.net.points[p];
+        items.push({ p, X: [x, y], X0: [M.isNum(p0.x) ? p0.x : x, M.isNum(p0.y) ? p0.y : y], J: Jc, E });
+        const qa = q[0][0], qc = q[1][1], qb = q[0][1];
+        res.coords[p] = [x, y];
+        res.sd[p] = [Math.sqrt(Math.max(qa, 0)), Math.sqrt(Math.max(qc, 0))];
+        const h = Math.sqrt(((qa - qc) / 2) ** 2 + qb * qb), l1 = (qa + qc) / 2 + h, l2 = (qa + qc) / 2 - h;
+        let vx, vy;
+        if (Math.abs(qb) > 1e-30) { vx = qb; vy = l1 - qa; } else if (qa >= qc) { vx = 1; vy = 0; } else { vx = 0; vy = 1; }
+        res.ellipse[p] = [Math.sqrt(Math.max(l1, 0)), Math.sqrt(Math.max(l2, 0)), mod(Math.atan2(vx, vy) * RHO, 200)];
+        res.unknowns.push([p, "x"], [p, "y"]);
+        for (const o of [r, d]) res.obs_results.push({ obs: o, resid: [0], w: NaN, w_crit: this.t.k_w, redundancy: 0, mdb: Infinity, ext_rel: Infinity, rejected: false });
+      }
+      if (res.free) {
+        // netwerkpunten erbij en S-transformatie (translatie x, y en rotatie) over alle punten
+        for (const p of Object.keys(res.coords)) {
+          if (side.has(p) || idx[p + "\u0000x"] === undefined) continue;
+          const p0 = this.net.points[p];
+          items.push({ p, X: [...res.coords[p]], X0: [p0.x, p0.y], J: [{ c: idx[p + "\u0000x"], v: [1, 0] }, { c: idx[p + "\u0000y"], v: [0, 1] }], E: [[0, 0], [0, 0]] });
+        }
+        const xm = M.mean(items.map((i) => i.X[0])), ym = M.mean(items.map((i) => i.X[1]));
+        for (const it of items) it.G = [[1, 0, -(it.X[1] - ym)], [0, 1, it.X[0] - xm]];
+        sTransform(items, Q, n, 3, 2);
+        for (const it of items) {
+          res.coords[it.p] = it.Xn;
+          const q = it.Qn;
+          res.sd[it.p] = [Math.sqrt(Math.max(q[0][0], 0)), Math.sqrt(Math.max(q[1][1], 0))];
+          res.ellipse[it.p] = ellipseOf(q[0][0], q[1][1], q[0][1]);
+        }
+      }
+      res.side_shots = side.size;
+      delete res._Q; delete res._idx; delete res._kIdx; delete res._nullity;
+      return res;
+    }
+
+    _adjust2d(obs, maxIter = 20, tol = 1e-5) {
       const net = this.net;
-      const obs = net.obs.filter((o) => is2D(o.kind));
       const used = new Set();
       for (const o of obs) { used.add(o.frm); if (o.to) used.add(o.to); }
       const pts = [...used].sort();
@@ -229,12 +369,61 @@
       return {
         dim: "2D", coords, sd, ellipse: ell, ...stats, unknowns: unk, free: inv.free, iterations: it,
         extra: { orientations: orient, scale: kIdx >= 0 ? [1 / (1 + kScale), Math.sqrt(Qx[kIdx * n + kIdx])] : null },
+        _Q: Qx, _idx: idx, _kIdx: kIdx, _nullity: inv.nullity,
       };
     }
 
     adjust1d() {
+      const all = this.net.obs.filter((o) => is1D(o.kind));
+      // zijslag in hoogte: punt met precies één hoogteverschil en verder niets
+      const cnt = new Map();
+      for (const o of all) { cnt.set(o.frm, (cnt.get(o.frm) || 0) + 1); if (o.to) cnt.set(o.to, (cnt.get(o.to) || 0) + 1); }
+      const pts = this.net.points, side = new Map();
+      for (const o of all) {
+        if (o.kind !== "DH") continue;
+        const p = cnt.get(o.to) === 1 && !pts[o.to].fix_h && cnt.get(o.frm) > 1 ? o.to : cnt.get(o.frm) === 1 && !pts[o.frm].fix_h && cnt.get(o.to) > 1 ? o.frm : null;
+        if (p) side.set(p, o);
+      }
+      if (!side.size || V.NO_SIDESHOTS) return this._adjust1d(all);
+      const skip = new Set(side.values());
+      const red = all.filter((o) => !skip.has(o));
+      const res = this._adjust1d(red);
+      const Q = res._Q, idx = res._idx, n = Q ? Math.round(Math.sqrt(Q.length)) : 0;
+      const items = [];
+      for (const [p, o] of side) {
+        const other = o.to === p ? o.frm : o.to, sign = o.to === p ? 1 : -1;
+        if (!(other in res.coords)) continue;
+        res.coords[p] = res.coords[other] + sign * o.value;
+        const qo = idx[other] !== undefined ? Q[idx[other] * n + idx[other]] : 0;
+        items.push({ p, other, X: [res.coords[p]], X0: [M.isNum(pts[p].H) ? pts[p].H : res.coords[p]], J: idx[other] !== undefined ? [{ c: idx[other], v: [1] }] : [], E: [[o.sigma * o.sigma]] });
+        res.sd[p] = Math.sqrt(Math.max(qo, 0) + o.sigma * o.sigma);
+        res.unknowns.push([p, "H"]);
+        res.obs_results.push({ obs: o, resid: [0], w: NaN, w_crit: this.t.k_w, redundancy: 0, mdb: Infinity, ext_rel: Infinity, rejected: false });
+      }
+      if (res.free) {
+        // vrije componenten (zonder vaste of absolute hoogte) bepalen; per component één verschuiving
+        const par = new Map(), find = (a) => { while (par.get(a) !== a) { par.set(a, par.get(par.get(a))); a = par.get(a); } return a; };
+        const add = (a) => { if (!par.has(a)) par.set(a, a); };
+        for (const o of red) { add(o.frm); if (o.to) { add(o.to); par.set(find(o.frm), find(o.to)); } }
+        const abs = new Set();
+        for (const o of red) if (o.kind !== "DH") abs.add(find(o.frm));
+        for (const a of par.keys()) if (pts[a].fix_h) abs.add(find(a));
+        const comps = [...new Set([...par.keys()].map(find))].filter((c) => !abs.has(c));
+        if (comps.length !== res._nullity) { V.NO_SIDESHOTS = true; try { return this._adjust1d(all); } finally { V.NO_SIDESHOTS = false; } }
+        const ci = new Map(comps.map((c, i) => [c, i]));
+        for (const p of Object.keys(idx)) items.push({ p, X: [res.coords[p]], X0: [M.isNum(pts[p].H) ? pts[p].H : 0], J: [{ c: idx[p], v: [1] }], E: [[0]] });
+        const kk = comps.length;
+        for (const it of items) { const c = ci.get(find(it.other || it.p)); it.G = [Array.from({ length: kk }, (_, u) => (u === c ? 1 : 0))]; }
+        sTransform(items, Q, n, kk, 1);
+        for (const it of items) { res.coords[it.p] = it.Xn[0]; res.sd[it.p] = Math.sqrt(Math.max(it.Qn[0][0], 0)); }
+      }
+      res.side_shots = side.size;
+      delete res._Q; delete res._idx; delete res._nullity;
+      return res;
+    }
+
+    _adjust1d(obs) {
       const net = this.net;
-      const obs = net.obs.filter((o) => is1D(o.kind));
       const set = new Set();
       for (const o of obs) { set.add(o.frm); if (o.to) set.add(o.to); }
       const pts = [...set].sort();
@@ -269,7 +458,7 @@
       const stats = this._statistics(obs, rows, e, W, Qx, n, unk, idx, inv, false);
       const sd = {};
       for (const p of pts) sd[p] = idx[p] !== undefined ? Math.sqrt(Math.max(Qx[idx[p] * n + idx[p]], 0)) : 0;
-      return { dim: "1D", coords: Hs, sd, ellipse: {}, ...stats, unknowns: unk, free: inv.free, iterations: 1, extra: {} };
+      return { dim: "1D", coords: Hs, sd, ellipse: {}, ...stats, unknowns: unk, free: inv.free, iterations: 1, extra: {}, _Q: Qx, _idx: idx, _nullity: inv.nullity };
     }
 
     _statistics(obs, rows, e, W, Qx, n, unk, idx, inv, dim2) {

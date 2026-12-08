@@ -3,6 +3,7 @@
 // een lijn, een GNSS-referentiestation, twee GNSS-grondslagpunten en een GNSS-detailpunt.
 // Alle punten en coördinaten zijn verzonnen. Vereist dist/grids.js (zie README, Bouwen).
 // Gebruik: node tools/make_grondslag_test.js   -> test/fixtures/hexml/revisie_fictief.xml
+//         N=2000 node tools/make_grondslag_test.js -> /tmp/revisie_2000.xml (extra fictieve detailpunten, voor test/ui_zijslagen.js)
 const V = require("../test/load.js");
 const fs = require("fs");
 const path = require("path");
@@ -33,6 +34,9 @@ const ST = [
   { id: "TPSSetupID_1_2", st: "08122026_113000", ori: 301.2345, t: "2026-12-08T11:30:00.00",
     obs: [["gs-0102", "resection"], ["gs-0103", "resection"], ["gs-0101", "resection"], ["gs-0104", "normal"], ["7005", "normal"], ["7006", "normal"], ["7007", "normal"]] },
 ];
+const NBIG = +process.env.N || 0;
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+for (let i = 0; i < NBIG; i++) { const nm = "R" + (10000 + i); P[nm] = [150000 + rnd() * 140, 440000 + rnd() * 130, 0.8 + rnd() * 0.5, "2001"]; ST[i % 2].obs.push([nm, "normal"]); }
 const GNSS = [["gs-0102", "907"], ["gs-0104", "910"], ["7100", "300"]];
 P["7100"] = [150140.000, 440040.000, 0.900, "300"];
 P["RTCM-Ref 0001"] = [152000.000, 441000.000, 5.000, ""];
@@ -151,5 +155,6 @@ ${hgps.join("\n")}
 </HexagonLandXML>
 </LandXML>
 `;
-fs.writeFileSync(path.join(OUT, "revisie_fictief.xml"), xml);
-console.log("test/fixtures/hexml/revisie_fictief.xml", xml.length, "tekens");
+const outFile = NBIG ? path.join(require("os").tmpdir(), `revisie_${NBIG}.xml`) : path.join(OUT, "revisie_fictief.xml");
+fs.writeFileSync(outFile, xml);
+console.log(outFile, xml.length, "tekens");
