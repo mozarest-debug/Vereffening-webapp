@@ -86,6 +86,7 @@ node tools/make_trimble_tests.js && node test/test_trimble.js   # Trimble-import
 node test/test_rdnap.js pad/naar/Z001_ETRS89andRDNAP.txt         # transformatie (openbare testset van NSGI)
 node test/test_correcties.js MAP                                  # correcties en cache; MAP = map van het voorbeeldproject
 node test/test_zijslagen.js BESTAND.xml                         # zijslagen apart rekenen = alles in één matrix
+node test/test_vrij_snel.js BESTAND.xml                         # vrij netwerk: snelle Cholesky-route = eigenwaardemethode
 node tools/make_grondslag_test.js && node test/test_grondslag.js  # alleen grondslag + stylesheet (stylesheet-deel vereist python3 met lxml)
 npm install && npm run test:ui                                    # interface; vereist een build met --demo
 ```

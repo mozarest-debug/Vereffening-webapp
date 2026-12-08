@@ -334,8 +334,9 @@
       for (it = 1; it <= maxIter; it++) {
         const { rows, l } = build();
         const { N, b } = normal(rows, l);
-        inv = M.invNormal(N, n, coordMask);
-        const dx = solve(inv.Q, b);
+        // in de iteraties alleen oplossen; de inverse (voor de toetsing) pas aan het eind
+        let dx = M.USE_JACOBI ? null : M.solveNormal(N, b, n, coordMask);
+        if (!dx) { inv = M.invNormal(N, n, coordMask); dx = solve(inv.Q, b); }
         let mx = 0;
         unk.forEach((u, j) => {
           if (u[0] === "o") orient[u[1]] = mod(orient[u[1]] + dx[j], 400);
@@ -472,7 +473,8 @@
       const s02 = r > 0 ? ePe / r : NaN;
       const Fcrit = this.t.critF(r);
       // Qx * a (a = rij van A)
-      const Qa = (row) => { const v = new Float64Array(n); for (const [c, a] of row) for (let j = 0; j < n; j++) v[j] += Qx[j * n + c] * a; return v; };
+      // Q is symmetrisch: rij c in plaats van kolom c (loopt aaneengesloten door het geheugen)
+      const Qa = (row) => { const v = new Float64Array(n); for (const [c, a] of row) { const o = c * n; for (let j = 0; j < n; j++) v[j] += Qx[o + j] * a; } return v; };
       const aQa = (r1, v) => r1.reduce((s, [c, a]) => s + a * v[c], 0);
       const coordPts = unk.filter((u) => u[0] !== "o" && u[0] !== "K").map((u) => u[0]);
       const ptsU = [...new Set(coordPts)];
@@ -490,7 +492,7 @@
           const qe = o.sigma * o.sigma - aQa(rows[i], v);
           const q = w * w * qe;
           let wt, mdb, ext;
-          if (q < 1e-14) { wt = NaN; mdb = Infinity; ext = Infinity; }
+          if (q < 1e-14 || qe * w < 1e-9) { wt = NaN; mdb = Infinity; ext = Infinity; } // r ≈ 0: niet toetsbaar
           else {
             wt = (w * e[i]) / Math.sqrt(q);
             mdb = Math.sqrt(this.t.lambda0 / q);
@@ -507,12 +509,26 @@
           const mul = (A, B) => [[A[0][0] * B[0][0] + A[0][1] * B[1][0], A[0][0] * B[0][1] + A[0][1] * B[1][1]], [A[1][0] * B[0][0] + A[1][1] * B[1][0], A[1][0] * B[0][1] + A[1][1] * B[1][1]]];
           const Qb = mul(mul(P, Qe), P);
           const Pe = [P[0][0] * e[i] + P[0][1] * e[i + 1], P[1][0] * e[i] + P[1][1] * e[i + 1]];
-          let T, mdb, ext;
+          let T, mdb, ext, rank = 2;
           const det = Qb[0][0] * Qb[1][1] - Qb[0][1] * Qb[1][0];
           if (Math.abs(det) < 1e-30 || !(Qb[0][0] > 0) || !(Qb[1][1] > 0)) { T = NaN; mdb = [Infinity, Infinity]; ext = Infinity; }
           else {
-            const Qi = inv2(Qb);
-            T = (Pe[0] * (Qi[0][0] * Pe[0] + Qi[0][1] * Pe[1]) + Pe[1] * (Qi[1][0] * Pe[0] + Qi[1][1] * Pe[1])) / 2;
+            // Bloktoets via de redundantie-eigenwaarden (Qb v = λ P v): een richting met λ ≈ 0 is niet
+            // controleerbaar en wordt weggelaten (anders deelt de toets ruis door bijna nul); T/b met b = rang.
+            const c00 = Math.sqrt(P[0][0]), c10 = P[1][0] / c00, c11 = Math.sqrt(Math.max(P[1][1] - c10 * c10, 1e-300));
+            const ci = [[1 / c00, 0], [-c10 / (c00 * c11), 1 / c11]]; // C⁻¹ met P = C Cᵀ
+            const Mq = mul(mul(ci, Qb), [[ci[0][0], ci[1][0]], [ci[0][1], ci[1][1]]]);
+            const tr = Mq[0][0] + Mq[1][1], dif = Math.sqrt(((Mq[0][0] - Mq[1][1]) / 2) ** 2 + Mq[0][1] * Mq[0][1]);
+            const lam = [tr / 2 + dif, tr / 2 - dif];
+            let u0;
+            if (Math.abs(Mq[0][1]) > 1e-300) u0 = [Mq[0][1], lam[0] - Mq[0][0]]; else u0 = Mq[0][0] >= Mq[1][1] ? [1, 0] : [0, 1];
+            const un = Math.hypot(u0[0], u0[1]); u0 = [u0[0] / un, u0[1] / un];
+            const U = [u0, [-u0[1], u0[0]]];
+            const z = [ci[0][0] * Pe[0] + ci[0][1] * Pe[1], ci[1][0] * Pe[0] + ci[1][1] * Pe[1]];
+            let Tsum = 0;
+            rank = 0;
+            for (let kk = 0; kk < 2; kk++) if (lam[kk] > 1e-6) { const pz = U[kk][0] * z[0] + U[kk][1] * z[1]; Tsum += pz * pz / lam[kk]; rank++; }
+            T = rank ? Tsum / rank : NaN;
             mdb = [Math.sqrt(this.t.lambda0 / Qb[0][0]), Math.sqrt(this.t.lambda0 / Qb[1][1])];
             ext = 0;
             for (let c = 0; c < 2; c++) {
@@ -522,7 +538,7 @@
             }
           }
           const R = mul(Qe, P);
-          const crit = this.t.critBlock(2);
+          const crit = this.t.critBlock(rank || 2);
           out.push({ obs: o, resid: [e[i], e[i + 1]], w: T, w_crit: crit, redundancy: (R[0][0] + R[1][1]) / 2, mdb, ext_rel: ext, rejected: M.isNum(T) && T > crit });
           i += 2;
         }

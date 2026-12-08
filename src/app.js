@@ -3,7 +3,7 @@
 (function (V) {
   "use strict";
   const M = V.M;
-  const VERSION = "1.3.1";
+  const VERSION = "1.3.2";
   const THEME_KEY = "vereffening.thema";
   const BUSY_KEY = "vereffening.rekenen";
   const PRESET_KEY = "vereffening.exportvoorinstellingen";
