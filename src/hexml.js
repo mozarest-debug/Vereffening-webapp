@@ -34,10 +34,53 @@
     return RC.map((r) => R.map((q) => r[0] * q[0] + r[1] * q[1] + r[2] * q[2]));
   }
 
-  function loadHexml(text, trans, S) {
+  // ---- grondslag of revisie? Zelfde regels als de stylesheet Grondslag_HeXML_export_V1.xsl:
+  // opstelpunt · aansluitpunt van een opstelling · grondslagcode · naam begint met prefix · gemeten vanuit ≥ n opstellingen
+  const GRONDSLAG_CODES = "900 906 907 909 910 911";
+  const DOELEN = new Set(["resection", "backsight", "orientation", "check", "control", "traverse"]);
+  const words = (s) => String(s || "").split(/[\s,;]+/).filter(Boolean);
+  function grondslagSet(doc, o = {}) {
+    const codes = new Set(words(o.codes === undefined ? GRONDSLAG_CODES : o.codes));
+    const pref = words(o.prefixen), minOpst = Number(o.minOpst) || 0;
+    const gs = new Set(), names = new Set(), setupsOf = {};
+    const add = (n) => { if (n) gs.add(base(n)); };
+    for (const s of all(doc, NL, "InstrumentSetup")) add(attr(s, "stationName"));
+    for (const b of all(doc, NL, "BacksightPoint")) add(attr(b, "pntRef"));
+    for (const grp of all(doc, NL, "ObservationGroup")) for (const o2 of kids(grp, NL, "RawObservation")) {
+      const tp = kid(o2, NL, "TargetPoint");
+      const t = tp ? base(attr(tp, "pntRef") || attr(tp, "name") || "") : "";
+      if (!t) continue;
+      names.add(t);
+      if (DOELEN.has(attr(o2, "purpose"))) gs.add(t);
+      (setupsOf[t] = setupsOf[t] || new Set()).add(attr(o2, "setupID"));
+    }
+    for (const c of all(doc, NL, "CgPoint")) { const n = base(attr(c, "name") || ""); names.add(n); if (codes.has(attr(c, "code"))) gs.add(n); }
+    for (const p of all(doc, NH, "Point")) {
+      const n = base(attr(p, "uniqueID") || ""), pc = kid(p, NH, "PointCode");
+      names.add(n);
+      if ((pc && codes.has(attr(pc, "code"))) || attr(p, "class") === "reference") gs.add(n);
+    }
+    for (const g of all(doc, NL, "GPSSetup")) if (/^RefStation/.test(attr(g, "id") || "")) for (const gp of kids(g, NL, "GPSPosition")) add(attr(gp, "pntRef"));
+    for (const gp of all(doc, NL, "GPSPosition")) names.add(base(attr(gp, "pntRef") || ""));
+    for (const n of names) {
+      if (pref.some((p) => n.startsWith(p))) gs.add(n);
+      if (minOpst > 0 && setupsOf[n] && setupsOf[n].size >= minOpst) gs.add(n);
+    }
+    gs.delete("");
+    return gs;
+  }
+  const isGrondslagExport = (text) => /\x3c!--\s*grondslag-export/.test(text.slice(0, 4000));
+
+  function loadHexml(text, trans, S, opt) {
     const doc = V.parseXML(text);
     const net = new V.Network();
     const res = { net, setups: {}, control: {}, gnss: {}, triplets: {}, warnings: [], uncontrolled: [], kind: "hexml" };
+    // grondslagfilter: alleen punten die grondslag zijn (rest = revisie) worden ingelezen
+    const gsOpt = opt && opt.grondslag ? opt : null;
+    const gset = grondslagSet(doc, gsOpt || {});
+    const keep = gsOpt ? gset : null;
+    const ok = (n) => !keep || keep.has(base(n));
+    res.grondslag = { export: isGrondslagExport(text), filter: !!gsOpt, weg: new Set(), wegObs: 0, detail: new Set() };
     // ---- punten
     const approx = {}, codes = {};
     for (const p of all(doc, NH, "Point")) {
@@ -49,7 +92,7 @@
       const xyz = g ? [f(attr(g, "e")), f(attr(g, "n")), f(attr(g, "hghthO"))] : [NaN, NaN, NaN];
       const cls = attr(p, "class"), b = base(uid);
       if (uid.includes("@")) res.triplets[uid] = { use: attr(p, "averageUsage") === "true", x: xyz[0], y: xyz[1], H: xyz[2], state: attr(p, "averageState") };
-      if (cls === "control") res.control[b] = xyz;
+      if (cls === "control" && ok(b)) res.control[b] = xyz;
       if (!(b in approx) || !uid.includes("@")) approx[b] = xyz;
       if (code) codes[b] = code;
     }
@@ -77,6 +120,8 @@
         const tp = kid(o, NL, "TargetPoint");
         if (!tp) continue;
         const ref = attr(tp, "pntRef"), tgt = base(ref);
+        if (!gset.has(tgt)) res.grondslag.detail.add(tgt);
+        if (!ok(tgt)) { res.grondslag.weg.add(tgt); res.grondslag.wegObs++; continue; }
         const hz = f(attr(o, "horizAngle")), z = f(attr(o, "zenithAngle")), sd = f(attr(o, "slopeDistance")), th = f(attr(o, "targetHeight"), 0);
         if (!M.isNum(hz)) continue;
         const hr = hraw[ref];
@@ -104,6 +149,7 @@
       const name = attr(gp, "pntRef");
       const q = kid(gp, NL, "GPSQCInfoLevel2");
       if (!q || !name) continue;
+      if (!ok(name)) { res.grondslag.weg.add(base(name)); res.grondslag.wegObs++; continue; }
       const lat = f(attr(gp, "wgsLatitude")), lon = f(attr(gp, "wgsLongitude")), h = f(attr(gp, "wgsHeight"));
       const [x, y, Hn] = trans.etrs89ToRdnap(lat, lon, h);
       const c = (k) => f(attr(q, k), 0);
@@ -139,6 +185,8 @@
     const used = new Set();
     for (const o of net.obs) { used.add(o.frm); if (o.to) used.add(o.to); }
     for (const k of Object.keys(net.points)) if (!used.has(k)) delete net.points[k];
+    res.grondslag.weg = [...res.grondslag.weg].sort();
+    res.grondslag.detail = [...res.grondslag.detail].sort();
     return res;
   }
   const fmtS = (v) => (v >= 0 ? "+" : "") + v.toFixed(1).replace(".", ",");
@@ -180,5 +228,5 @@
     return out;
   }
 
-  Object.assign(V, { loadHexml, excludeRefs, repeatCheck });
+  Object.assign(V, { loadHexml, excludeRefs, repeatCheck, grondslagSet, GRONDSLAG_CODES });
 })(globalThis.V = globalThis.V || {});

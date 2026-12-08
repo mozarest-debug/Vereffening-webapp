@@ -7,6 +7,7 @@ Offline webapp voor de vereffening van grondslagnetwerken. De app is één HTML-
 - **Transformatie:** eigen implementatie van de transformatie tussen ETRS89 en RD/NAP, met de correctiegrids van NSGI. Zelf gecontroleerd met de openbare testpunten, maar niet officieel gevalideerd.
 - **Import:**
   - Leica Captivate HeXML/LandXML (total station en GNSS) en Leica GSI8/16 (total station en digitale waterpassing);
+  - grondslag uit een job met revisie: bij een HeXML-bestand *Inlezen → alleen grondslag*, of op het instrument de stylesheet `captivate/Grondslag_HeXML_export_V1.xsl` (zie [captivate/LEESMIJ.md](captivate/LEESMIJ.md));
   - Trimble DiNi M5 (`.dat`, digitale waterpassing), Trimble Survey Controller DC (`.dc`, GNSS) en Trimble Access `.job` (total station, **experimenteel**);
   - MOVE3-projecten (`.tco` + `.obs`) en coördinatenlijsten (`.csv`, `.txt`).
 - **Export:** CSV/TXT met eigen indeling (kolommen, volgorde, scheidingsteken, decimaalteken, voorinstellingen), XLSX, DXF R12 (netwerkkaart met lagen en ellipsen) en een tekstrapport.
@@ -40,17 +41,21 @@ src/            broncode van de app
 licenses/       licentieteksten van de lettertypes
 dist/           gebouwde bestanden
   codes.js        algemene codelijst (vervang door je eigen lijst)
+captivate/      stylesheet voor Captivate: grondslag exporteren zonder revisie (+ LEESMIJ)
 tools/          bouwscripts
   build.py        bundelt alles tot dist/Vereffening.html
   pack_grids.js   zet de correctiegrids om naar dist/grids.js
   make_codes.py   zet een eigen Captivate-codelijst om naar dist/codes.js
   make_trimble_tests.js   maakt de fictieve Trimble-testbestanden
+  make_grondslag_test.js  maakt een fictieve HeXML met grondslag en revisie
 test/           tests
   fixtures/trimble/   fictieve Trimble-testbestanden (.dat, .dc, .csv)
+  fixtures/hexml/     fictieve HeXML met grondslag en revisie
   test_trimble.js     test van de Trimble-imports
   test_rdnap.js       test van de transformatie met de openbare testset
   test_correcties.js  correcties (puntnummer, code) en cache
-  ui.js, ui3.js, ui_v12.js   interfacetests (Playwright)
+  test_grondslag.js   alleen grondslag inlezen; vergelijking met de stylesheet
+  ui.js, ui3.js, ui_v12.js, ui_grondslag.js   interfacetests (Playwright)
 ```
 
 ## Bouwen
@@ -80,6 +85,7 @@ Je hebt Python 3 en Node.js nodig. De app gebruikt geen externe bibliotheken.
 node tools/make_trimble_tests.js && node test/test_trimble.js   # Trimble-imports
 node test/test_rdnap.js pad/naar/Z001_ETRS89andRDNAP.txt         # transformatie (openbare testset van NSGI)
 node test/test_correcties.js MAP                                  # correcties en cache; MAP = map van het voorbeeldproject
+node tools/make_grondslag_test.js && node test/test_grondslag.js  # alleen grondslag + stylesheet (stylesheet-deel vereist python3 met lxml)
 npm install && npm run test:ui                                    # interface; vereist een build met --demo
 ```
 

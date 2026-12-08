@@ -3,7 +3,7 @@
 (function (V) {
   "use strict";
   const M = V.M;
-  const VERSION = "1.2";
+  const VERSION = "1.3";
   const THEME_KEY = "vereffening.thema";
   const PRESET_KEY = "vereffening.exportvoorinstellingen";
   const THEMES = [["modern", "Modern", "In de stijl van de NLCS-handleidingen", true], ["classic", "Classic", "De oorspronkelijke stijl van de app"], ["veldwerk", "Veldwerk", "Warm en rond, zoals de Veldwerk-app"], ["veldwerk-donker", "Veldwerk donker", "Zelfde stijl in donker: prettig bij weinig licht"]];
@@ -397,6 +397,12 @@
         opts = `<label class="field">Soort<select data-src="${i}" data-k="soort"><option value="" ${!kind ? "selected" : ""}>automatisch</option><option value="tps" ${kind === "tps" ? "selected" : ""}>total station</option><option value="waterpassing" ${kind === "waterpassing" ? "selected" : ""}>waterpassing</option></select></label>`;
         if (inf && inf.kind === "gsi-tps") opts += `<label class="field">Doel<select data-src="${i}" data-k="prism"><option value="1" ${s.options.prism !== false ? "selected" : ""}>prisma</option><option value="0" ${s.options.prism === false ? "selected" : ""}>reflectorloos</option></select></label>`;
         if (inf && inf.kind === "gsi-wp") opts += `<label class="check" style="align-self:end"><input type="checkbox" data-src="${i}" data-k="start_known" ${s.options.start_known ? "checked" : ""}> Starthoogte uit het bestand vastzetten</label>`;
+      }
+      if (s.kind === "hexml") {
+        const g = !!s.options.grondslag;
+        opts = `<label class="field" title="Alleen grondslag: opstellingen, aansluitpunten, punten met een grondslagcode of prefix en alle metingen daarnaar. Detailpunten van de revisie vallen weg.">Inlezen<select data-src="${i}" data-k="grondslag"><option value="0" ${!g ? "selected" : ""}>alles</option><option value="1" ${g ? "selected" : ""}>alleen grondslag</option></select></label>`;
+        if (g) opts += `<label class="field" title="Puntcodes die grondslag zijn (spaties ertussen)">Grondslagcodes<input class="mono" style="width:215px" data-src="${i}" data-k="gscodes" value="${esc(s.options.gscodes !== undefined ? s.options.gscodes : V.GRONDSLAG_CODES)}"></label><label class="field" title="Puntnamen die hiermee beginnen zijn grondslag, bijv. GS GP">Naam begint met<input class="mono" style="width:90px" data-src="${i}" data-k="gsprefix" value="${esc(s.options.gsprefix || "")}"></label><label class="check" style="align-self:end" title="Ook punten die vanuit twee of meer opstellingen gemeten zijn"><input type="checkbox" data-src="${i}" data-k="gsmin" ${s.options.gsmin ? "checked" : ""}> Ook punten uit ≥ 2 opstellingen</label>`;
+        if (inf && inf.grondslagExport) opts += `<span class="badge ok" style="align-self:end" title="Gemaakt met de stylesheet Grondslag_HeXML_export: de revisie zit er al niet meer in">grondslag-export</span>`;
       }
       if (s.kind === "move3") opts = `<label class="field">Bekende punten<select data-src="${i}" data-k="phase"><option value="gewogen" ${s.options.phase !== "vast" ? "selected" : ""}>gewogen (fase 1)</option><option value="vast" ${s.options.phase === "vast" ? "selected" : ""}>vast</option></select></label>`;
       if (s.kind === "dini") opts = `<label class="check" style="align-self:end"><input type="checkbox" data-src="${i}" data-k="start_known" ${s.options.start_known ? "checked" : ""}> Starthoogte uit het bestand vastzetten</label><label class="check" style="align-self:end" title="Korte DiNi-nummers (414, NAP) koppelen aan namen uit de coördinatenlijst (gp-0414, nap-…)"><input type="checkbox" data-src="${i}" data-k="map" ${s.options.map !== false ? "checked" : ""}> Puntnamen koppelen aan lijst</label>`;
@@ -1273,6 +1279,10 @@
       else if (d.k === "soort") s.options.soort = t.value || undefined;
       else if (d.k === "phase") s.options.phase = t.value;
       else if (d.k === "map") s.options.map = t.checked;
+      else if (d.k === "grondslag") s.options.grondslag = t.value === "1";
+      else if (d.k === "gscodes") s.options.gscodes = t.value.trim().replace(/\s+/g, " ");
+      else if (d.k === "gsprefix") s.options.gsprefix = t.value.trim();
+      else if (d.k === "gsmin") s.options.gsmin = t.checked;
       else if (d.k.startsWith("const:")) { const v = num(t.value); s.options.constants = s.options.constants || {}; if (Number.isFinite(v)) s.options.constants[d.k.slice(6)] = v; else delete s.options.constants[d.k.slice(6)]; }
       changed(); return;
     }
