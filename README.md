@@ -10,7 +10,7 @@ Offline webapp voor de vereffening van grondslagnetwerken. De app is één HTML-
   - grondslag uit een job met revisie: bij een HeXML-bestand *Inlezen → alleen grondslag*, of op het instrument de stylesheet `captivate/Grondslag_HeXML_export_V1.xsl` (zie [captivate/LEESMIJ.md](captivate/LEESMIJ.md));
   - Trimble DiNi M5 (`.dat`, digitale waterpassing), Trimble Survey Controller DC (`.dc`, GNSS) en Trimble Access `.job` (total station, **experimenteel**);
   - MOVE3-projecten (`.tco` + `.obs`) en coördinatenlijsten (`.csv`, `.txt`).
-- **Export:** CSV/TXT met eigen indeling (kolommen, volgorde, scheidingsteken, decimaalteken, voorinstellingen), XLSX, DXF R12 (netwerkkaart met lagen en ellipsen) en een tekstrapport.
+- **Export:** vereffende HeXML (kopie van het Captivate-bestand met vereffende coördinaten, voor een eigen stylesheet), CSV/TXT met eigen indeling (kolommen, volgorde, scheidingsteken, decimaalteken, voorinstellingen), XLSX, DXF R12 (netwerkkaart met lagen en ellipsen) en een tekstrapport.
 - **Werken:** rekenen gebeurt alleen met de knop **Herberekenen**; wijzigingen worden tot dan verzameld. Codes en puntnummers zijn achteraf voor het hele project te corrigeren (de ingelezen bestanden blijven ongewijzigd). Opslaan en Opslaan als met een eigen map (Chrome/Edge op Windows) of via Downloads.
 - **Weergave:** vier stijlen, te kiezen via het logo linksboven: Modern (standaard), Classic, Veldwerk en Veldwerk donker.
 
@@ -87,6 +87,7 @@ node test/test_rdnap.js pad/naar/Z001_ETRS89andRDNAP.txt         # transformatie
 node test/test_correcties.js MAP                                  # correcties en cache; MAP = map van het voorbeeldproject
 node test/test_zijslagen.js BESTAND.xml                         # zijslagen apart rekenen = alles in één matrix
 node test/test_vrij_snel.js BESTAND.xml                         # vrij netwerk: snelle Cholesky-route = eigenwaardemethode
+node test/test_vereffende_hexml.js                               # vereffende HeXML: alleen coördinaten veranderen, lijnwerk volgt
 node tools/make_grondslag_test.js && node test/test_grondslag.js  # alleen grondslag + stylesheet (stylesheet-deel vereist python3 met lxml)
 npm install && npm run test:ui                                    # interface; vereist een build met --demo
 ```

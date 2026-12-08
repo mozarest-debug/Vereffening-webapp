@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" version="1.2">
+<CgPoints>
+<CgPoint name="P1" code="2001" role="measured">440000.000 150000.000 1.000</CgPoint>
+<CgPoint name="P2" code="2001" role="measured">440010.000 150000.000 1.100</CgPoint>
+<CgPoint name="P3" code="2001" role="measured">440010.000 150010.000 1.200</CgPoint>
+<CgPoint name="P3@12" oID="P3" code="2001" role="measured">440010.001 150010.001 1.201</CgPoint>
+<CgPoint name="P4" code="300" role="measured">440005.000 150005.000 1.300</CgPoint>
+</CgPoints>
+<PlanFeatures><PlanFeature name="2001_1"><CoordGeom><Line><Start pntRef="P1">440000.000 150000.000 1.000</Start><End pntRef="P2">440010.000 150000.000 1.100</End></Line>
+<Curve rot="ccw"><Start pntRef="P2">440010.000 150000.000 1.100</Start><Center>440010.000 150005.000</Center><End pntRef="P3">440010.000 150010.000 1.200</End></Curve>
+<IrregularLine><PntList3D>440000.000 150000.000 1.000 440005.000 150005.000 1.300</PntList3D></IrregularLine></CoordGeom></PlanFeature></PlanFeatures>
+<HexagonLandXML xmlns="http://xml.hexagon.com/schema/HeXML-2.1"><Point uniqueID="P1"><Coordinates><Local><Grid e="150000.000000" n="440000.000000" hghtE="1.040000" hghthO="1.000000"/></Local></Coordinates><PointCode code="2001"/></Point></HexagonLandXML>
+</LandXML>

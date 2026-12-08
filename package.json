@@ -1,6 +1,6 @@
 {
   "name": "vereffening-webapp",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "description": "Offline webapp voor de vereffening van grondslagnetwerken (kleinste kwadraten, Delftse toetsing, transformatie RD/NAP)",
   "license": "GPL-3.0-or-later",
   "private": true,
@@ -12,7 +12,8 @@
     "test:correcties": "node test/test_correcties.js",
     "test:grondslag": "node tools/make_grondslag_test.js && node test/test_grondslag.js",
     "test:zijslagen": "node test/test_zijslagen.js test/fixtures/hexml/revisie_fictief.xml",
-    "test:vrij": "node test/test_vrij_snel.js test/fixtures/hexml/revisie_fictief.xml"
+    "test:vrij": "node test/test_vrij_snel.js test/fixtures/hexml/revisie_fictief.xml",
+    "test:hexml": "node test/test_vereffende_hexml.js"
   },
   "devDependencies": {
     "playwright": "^1.40.0"

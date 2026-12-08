@@ -94,6 +94,113 @@
     return (c.bom ? "\ufeff" : "") + lines.join(eol) + eol;
   }
 
+  // ------------------------------------------------------------- vereffende HeXML
+  // Kopie van het HeXML-bestand waarin alleen de coördinaten (en eventueel gecorrigeerde codes/puntnummers)
+  // zijn vervangen door de vereffende waarden. Alles verder blijft teken voor teken gelijk, zodat het eigen
+  // NLCS-stylesheet (Captivate/Dynamo) er zonder aanpassing op draait.
+  //   coords: { puntnaam: { x (Oost), y (Noord), H } }   (namen na correcties)
+  //   opts:   { renames: Map(oud → nieuw), codes: { naam: code }, label }
+  function vereffendeHexml(text, coords, opts) {
+    const o = Object.assign({ renames: new Map(), codes: {}, label: "" }, opts || {});
+    const fmt = (v, tok) => { const d = (String(tok).split(".")[1] || "").length; return v.toFixed(Math.max(d, 3)); };
+    const attr = (a, k) => { const m = new RegExp(`\\b${k}="([^"]*)"`).exec(a); return m ? m[1] : null; };
+    const setAttr = (a, k, v) => (new RegExp(`\\b${k}="[^"]*"`).test(a) ? a.replace(new RegExp(`\\b${k}="[^"]*"`), `${k}="${v}"`) : a);
+    const finalOf = (base) => (o.renames.has(base) ? o.renames.get(base) : base);
+    const rec = new Map();      // CgPoint-naam → { old: [N,E,H], neu: [N,E,H], base, final }
+    const byOld = new Map();    // afgeronde oude N|E → record (voor lijnen zonder pntRef / puntlijsten)
+    const key = (n, e) => `${Math.round(n * 2000)}|${Math.round(e * 2000)}`; // 0,5 mm
+    const shifts = [], missing = [], reported = new Set();
+    let nPts = 0, nChanged = 0;
+    const renameName = (nm, base, fin) => (fin !== base && (nm === base || nm.startsWith(base + "@")) ? fin + nm.slice(base.length) : nm);
+    // 1. punten
+    let out = text.replace(/<CgPoint\b([^>]*)>([^<]*)<\/CgPoint>/g, (m, a, body) => {
+      const name = attr(a, "name");
+      if (name === null) return m;
+      nPts++;
+      const base = attr(a, "oID") || name.split("@")[0], fin = finalOf(base);
+      const tok = body.trim().split(/\s+/), old = tok.map(Number);
+      const c = coords[fin];
+      const neu = [...old];
+      if (c) {
+        if (M.isNum(c.y) && M.isNum(c.x) && tok.length >= 2) { neu[0] = c.y; neu[1] = c.x; }
+        if (M.isNum(c.H) && tok.length >= 3) neu[2] = c.H;
+      } else if ((attr(a, "role") || "measured") === "measured") missing.push(name);
+      const r = { old, neu, base, fin, tok };
+      rec.set(name, r);
+      if (old.length >= 2) byOld.set(key(old[0], old[1]), r);
+      const moved = neu.some((v, i) => v !== old[i]);
+      let a2 = a;
+      if (fin !== base) { a2 = setAttr(a2, "name", renameName(name, base, fin)); a2 = setAttr(a2, "oID", fin); }
+      if (o.codes[fin] !== undefined) a2 = setAttr(a2, "code", o.codes[fin]);
+      if (!moved && a2 === a) return m;
+      if (moved) {
+        nChanged++;
+        r.moved = true; r.code = o.codes[fin] ?? attr(a, "code") ?? "";
+      }
+      const lead = body.match(/^\s*/)[0], trail = body.match(/\s*$/)[0];
+      return `<CgPoint${a2}>${lead}${neu.map((v, i) => (v === old[i] ? tok[i] : fmt(v, tok[i]))).join(" ")}${trail}</CgPoint>`;
+    });
+    // één regel per punt in het overzicht (het hoofdpunt, anders het eerste triplet)
+    for (const [nm, r] of rec) {
+      if (!r.moved || reported.has(r.fin)) continue;
+      const main = rec.get(r.base);
+      const q = main && main.moved ? main : r;
+      reported.add(r.fin);
+      shifts.push({ punt: r.fin, cg: q === r ? nm : r.base, code: q.code, dN: q.neu[0] - q.old[0], dE: q.neu[1] - q.old[1], dH: q.tok.length >= 3 ? q.neu[2] - q.old[2] : NaN, N: q.neu[0], E: q.neu[1], H: q.neu[2] });
+    }
+    // 2. HeXML-puntblokken: grid-coördinaten, naam en code
+    out = out.replace(/<((?:\w+:)?)Point(\s+uniqueID="([^"]*)")([\s\S]*?)<\/\1Point>/g, (m, pre, idA, uid, inner) => {
+      const r = rec.get(uid);
+      if (!r) return m;
+      const dN = r.neu[0] - r.old[0], dE = r.neu[1] - r.old[1], dH = r.tok.length >= 3 ? r.neu[2] - r.old[2] : 0;
+      let inn = inner;
+      if (dN || dE || dH) inn = inn.replace(/<((?:\w+:)?)Grid\b([^>]*)>/, (g, gp, ga) => {
+        let a = ga;
+        const sh = (k, d) => { const v = attr(a, k); if (v !== null && d) a = setAttr(a, k, fmt(Number(v) + d, v)); };
+        sh("e", dE); sh("n", dN); sh("hghthO", dH); sh("hghtE", dH);
+        return `<${gp}Grid${a}>`;
+      });
+      if (o.codes[r.fin] !== undefined) inn = inn.replace(/(<(?:\w+:)?PointCode\b[^>]*\bcode=")[^"]*"/, `$1${o.codes[r.fin]}"`);
+      const id2 = r.fin !== r.base ? ` uniqueID="${renameName(uid, r.base, r.fin)}"` : idA;
+      return `<${pre}Point${id2}${inn}</${pre}Point>`;
+    });
+    // 3. lijnwerk: bogen (middelpunt schuift mee met begin en eind), begin/eind via pntRef, puntlijsten
+    const newTokens = (body, r) => { const tok = body.trim().split(/\s+/); return tok.map((t, i) => (i < 3 && r.neu[i] !== undefined && r.neu[i] !== r.old[i] ? fmt(r.neu[i], t) : t)).join(" "); };
+    const refOf = (a, body) => { const pr = attr(a, "pntRef"); if (pr && rec.has(pr)) return rec.get(pr); const t = body.trim().split(/\s+/).map(Number); return t.length >= 2 ? byOld.get(key(t[0], t[1])) : null; };
+    out = out.replace(/<((?:\w+:)?)Curve\b([\s\S]*?)<\/\1Curve>/g, (m) => {
+      const ends = [];
+      m.replace(/<((?:\w+:)?)(Start|End)(?=[\s>])([^>]*)>([^<]*)<\/\1\2>/g, (x, p, t, a, body) => { const r = refOf(a, body); if (r) ends.push(r); return x; });
+      if (!ends.length) return m;
+      const d = [0, 1, 2].map((i) => ends.reduce((s, r) => s + ((r.neu[i] ?? 0) - (r.old[i] ?? 0)), 0) / ends.length);
+      return m.replace(/<((?:\w+:)?)Center(\s[^>]*)?>([^<]*)<\/\1Center>/, (x, p, a, body) => {
+        const tok = body.trim().split(/\s+/);
+        return `<${p}Center${a || ""}>${tok.map((t, i) => (d[i] ? fmt(Number(t) + d[i], t) : t)).join(" ")}</${p}Center>`;
+      });
+    });
+    out = out.replace(/<((?:\w+:)?)(Start|End)(?=[\s>])([^>]*)>([^<]*)<\/\1\2>/g, (m, p, t, a, body) => {
+      const r = refOf(a, body);
+      if (!r) return m;
+      let a2 = a;
+      const pr = attr(a, "pntRef");
+      if (pr && r.fin !== r.base) a2 = setAttr(a2, "pntRef", renameName(pr, r.base, r.fin));
+      return `<${p}${t}${a2}>${newTokens(body, r)}</${p}${t}>`;
+    });
+    out = out.replace(/<((?:\w+:)?)(PntList3D|PntList2D)>([^<]*)<\/\1\2>/g, (m, p, t, body) => {
+      const k = t === "PntList3D" ? 3 : 2, tok = body.trim().split(/\s+/);
+      for (let i = 0; i + 1 < tok.length; i += k) {
+        const r = byOld.get(key(Number(tok[i]), Number(tok[i + 1])));
+        if (!r) continue;
+        for (let j = 0; j < k; j++) if (r.neu[j] !== undefined && r.neu[j] !== r.old[j]) tok[i + j] = fmt(r.neu[j], tok[i + j]);
+      }
+      return `<${p}${t}>${tok.join(" ")}</${p}${t}>`;
+    });
+    // 4. herkenbaar maken
+    const note = `<!-- vereffend: ${nChanged} van ${nPts} punten aangepast${o.label ? " · " + o.label.replace(/--/g, "–") : ""} -->`;
+    out = /^\s*<\?xml[^>]*\?>/.test(out) ? out.replace(/^(\s*<\?xml[^>]*\?>)/, `$1\n${note}`) : note + "\n" + out;
+    shifts.sort((a, b) => Math.hypot(b.dN, b.dE) - Math.hypot(a.dN, a.dE));
+    return { xml: out, points: nPts, changed: nChanged, shifts, missing };
+  }
+
   // ------------------------------------------------------------- tekstrapport
   function adjReport(res) {
     if (!res) return "";
@@ -259,5 +366,5 @@
     return rows;
   }
 
-  Object.assign(V, { exportRows, toCSV, toDelimited, DELIM_COLS, rowValues, COLS, adjReport, fullReport, obsLabel, residText, mdbText, toDXF, toXLSX, obsSheetRows, DXF_LAYERS: LAYERS });
+  Object.assign(V, { exportRows, toCSV, toDelimited, vereffendeHexml, DELIM_COLS, rowValues, COLS, adjReport, fullReport, obsLabel, residText, mdbText, toDXF, toXLSX, obsSheetRows, DXF_LAYERS: LAYERS });
 })(globalThis.V = globalThis.V || {});

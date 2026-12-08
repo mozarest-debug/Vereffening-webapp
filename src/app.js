@@ -3,7 +3,7 @@
 (function (V) {
   "use strict";
   const M = V.M;
-  const VERSION = "1.3.2";
+  const VERSION = "1.4";
   const THEME_KEY = "vereffening.thema";
   const BUSY_KEY = "vereffening.rekenen";
   const PRESET_KEY = "vereffening.exportvoorinstellingen";
@@ -849,7 +849,8 @@
         <div class="tablewrap" style="max-height:420px;overflow:auto"><table><thead><tr><th>Punt</th><th>Code</th><th class="num">x</th><th class="num">y</th><th class="num">H</th>${o.withSd ? '<th class="num">σx / σy / σH (mm)</th>' : ""}<th>Controle</th></tr></thead><tbody>
         ${rows.slice(0, 300).map((r) => `<tr><td class="mono">${esc(r.punt)}</td><td>${esc(r.code)}</td><td class="num">${nl(r.x, 4)}</td><td class="num">${nl(r.y, 4)}</td><td class="num">${nl(r.H, 4)}</td>${o.withSd ? `<td class="num">${mm(r.sx)} / ${mm(r.sy)} / ${mm(r.sH)}</td>` : ""}<td style="${r.controle === "nee" ? "color:var(--warn);font-weight:600" : ""}">${esc(r.controle)}</td></tr>`).join("")}</tbody></table></div></section>
       <div class="msg info small">${status}.${nexcl ? ` Uitgeschakeld: ${nexcl} meting(en).` : ""}${unc.length ? ` ${unc.join(", ")} ${unc.length > 1 ? "staan" : "staat"} in de lijst met controle = nee.` : ""} Alles staat in het rapport.</div>
-      <div class="row"><button class="btn pri" data-act="exp-csv">Coördinaten exporteren (.csv / .txt)…</button><button class="btn" data-act="exp-xlsx">Excel met rapport (.xlsx)</button><button class="btn" data-act="exp-report">Rapport (afdrukken / PDF)</button><button class="btn" data-act="exp-txt">Rapport (.txt)</button><button class="btn" data-act="dxf">Netwerk (.dxf)</button></div>`;
+      <div class="row"><button class="btn pri" data-act="exp-csv">Coördinaten exporteren (.csv / .txt)…</button><button class="btn" data-act="exp-xlsx">Excel met rapport (.xlsx)</button><button class="btn" data-act="exp-report">Rapport (afdrukken / PDF)</button><button class="btn" data-act="exp-txt">Rapport (.txt)</button><button class="btn" data-act="dxf">Netwerk (.dxf)</button></div>
+      ${curStage().sources.some((x) => x.kind === "hexml" && !x.disabled) ? `<section class="card"><div class="row"><div class="grow"><h2>Vereffende HeXML voor je eigen stylesheet</h2><div class="help" style="margin-top:4px">Een kopie van je Captivate-bestand waarin alleen de coördinaten van de gemeten punten (en het lijnwerk dat erbij hoort) zijn vervangen door de vereffende waarden. Daarop draai je je NLCS-stylesheet in Dynamo zoals altijd. Gecorrigeerde codes en puntnummers gaan mee.</div></div><button class="btn pri" data-act="exp-hexml">Vereffende HeXML (.xml)…</button></div></section>` : ""}`;
   }
   function doExport(kind) {
     const o = expOpts();
@@ -923,11 +924,44 @@
   }
 
   // ------------------------------------------------------------- dialogen
+  // ------------------------------------------------------------- vereffende HeXML
+  function openHexml() {
+    const st = curStage(), R = curRes();
+    const ren = V.renameMap(S.corrections || []);
+    const codes = {};
+    for (const c of S.corrections || []) if (c.type === "code") codes[c.punt] = c.to || "";
+    const label = `Vereffening webapp ${VERSION} · ${S.name} · stap ${UI.stage + 1} ${st.name} · ${new Date().toLocaleString("nl-NL")}`;
+    const files = st.sources.filter((x) => x.kind === "hexml" && !x.disabled).map((src) => {
+      const r = V.vereffendeHexml(src.text, R.coords, { renames: ren, codes, label });
+      return { name: src.name.replace(/\.xml$/i, "") + "_vereffend.xml", src: src.name, filtered: !!(src.options && src.options.grondslag), ...r };
+    });
+    UI.modal = { kind: "hexml", files };
+    render();
+  }
+  function hexmlModal(m) {
+    const mmv = (v) => (M.isNum(v) ? sg(v * 1000, 1) : "–");
+    const blocks = m.files.map((f, i) => {
+      const big = f.shifts.filter((s) => Math.hypot(s.dN, s.dE) > 0.05 || Math.abs(s.dH) > 0.05);
+      const maxXY = f.shifts.length ? Math.max(...f.shifts.map((s) => Math.hypot(s.dN, s.dE))) : 0;
+      const maxH = f.shifts.length ? Math.max(...f.shifts.map((s) => (M.isNum(s.dH) ? Math.abs(s.dH) : 0))) : 0;
+      return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="row"><b class="mono grow">${esc(f.name)}</b><button class="btn pri" data-act="hexml-dl" data-i="${i}">Downloaden</button></div>
+        <div class="small">${f.changed} van ${f.points} punten aangepast · grootste verschuiving ligging ${nl(maxXY * 1000, 1)} mm, hoogte ${nl(maxH * 1000, 1)} mm</div>
+        ${big.length ? `<div class="msg warn small">${big.length} punt${big.length > 1 ? "en" : ""} verschuift meer dan 5 cm (${big.slice(0, 6).map((s) => esc(s.punt)).join(", ")}${big.length > 6 ? " …" : ""}). Controleer of dat klopt, bijvoorbeeld oude bekende punten tegenover het GNSS-kader.</div>` : ""}
+        ${f.missing.length ? `<div class="msg info small">${f.missing.length} gemeten punt${f.missing.length > 1 ? "en zitten" : " zit"} niet in de vereffening en ${f.missing.length > 1 ? "blijven" : "blijft"} zoals Captivate ${f.missing.length > 1 ? "ze" : "het"} berekende${f.filtered ? " (ingelezen met 'alleen grondslag': lees zonder die keuze in om de revisie mee te nemen)" : ""}: ${f.missing.slice(0, 8).map(esc).join(", ")}${f.missing.length > 8 ? " …" : ""}.</div>` : ""}
+        <div class="tablewrap" style="max-height:260px;overflow:auto"><table><thead><tr><th>Punt</th><th>Code</th><th class="num">ΔN (mm)</th><th class="num">ΔE (mm)</th><th class="num">ΔH (mm)</th><th class="num">ligging (mm)</th></tr></thead><tbody>
+        ${f.shifts.slice(0, 200).map((s) => `<tr><td class="mono">${esc(s.punt)}</td><td>${esc(s.code)}</td><td class="num">${mmv(s.dN)}</td><td class="num">${mmv(s.dE)}</td><td class="num">${mmv(s.dH)}</td><td class="num">${nl(Math.hypot(s.dN, s.dE) * 1000, 1)}</td></tr>`).join("")}</tbody></table></div></div>`;
+    }).join("");
+    return `<div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="mh"><div><div class="kick">Export · stap ${UI.stage + 1}</div><h2 id="mt">Vereffende HeXML</h2></div><button class="x" data-act="modal-close" aria-label="Sluiten">×</button></div>
+      <div class="mb"><div class="help">ΔN/ΔE/ΔH = vereffend min Captivate. Alleen coördinaten (en gecorrigeerde codes/nummers) veranderen; metingen, codes, attributen en lijnwerk blijven verder gelijk. Bovenin het bestand staat een regel <span class="mono">&lt;!-- vereffend … --&gt;</span>.</div>${blocks}</div>
+      <div class="mf"><button class="btn" data-act="hexml-csv" style="margin-right:auto">Verschuivingen (.csv)</button><button class="btn" data-act="modal-close">Sluiten</button></div></div>`;
+  }
+
   function modalHTML() {
     const m = UI.modal;
     if (!m) return "";
     let inner = "";
     if (m.kind === "export") inner = exportModal(m);
+    else if (m.kind === "hexml") inner = hexmlModal(m);
     else if (m.kind === "name") inner = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="mh"><div><div class="kick">${m.edit ? "Project" : m.first ? "Bij het eerste inladen" : "Nieuw project"}</div><h2 id="mt">Hoe heet dit project?</h2></div></div>
       <div class="mb"><label class="field">Projectnaam<input data-m="name" value="${esc(m.name)}" autocomplete="off"></label>
       <div class="help">${m.from ? `Voorgesteld uit de bestandsnaam <span class="mono">${esc(m.from)}</span>. ` : ""}De naam wordt gebruikt voor het projectbestand en de exports. Later aan te passen door op de naam bovenin te tikken.</div></div>
@@ -1174,6 +1208,15 @@
       case "exp-preset-save": { const nm = prompt("Naam van de voorinstelling", "Uitzetlijst"); if (!nm) break; const up = userPresets(); up[nm] = JSON.parse(JSON.stringify(UI.modal.cfg)); saveUserPresets(up); UI.modal.preset = "u:" + nm; render(); toast(`Voorinstelling ${nm} bewaard op dit apparaat`); break; }
       case "exp-preset-del": { const up = userPresets(); delete up[UI.modal.preset.slice(2)]; saveUserPresets(up); UI.modal.preset = ""; render(); break; }
       case "exp-do": doCsvExport(); break;
+      case "exp-hexml": openHexml(); break;
+      case "hexml-dl": { const f = UI.modal.files[+d.i]; download(f.name, f.xml, "application/xml"); toast(`${f.name} opgeslagen`); break; }
+      case "hexml-csv": {
+        const L = ["bestand;punt;code;dN_mm;dE_mm;dH_mm;N;E;H"];
+        const c = (v, k = 1) => (M.isNum(v) ? v.toFixed(k).replace(".", ",") : "");
+        for (const f of UI.modal.files) for (const s of f.shifts) L.push([f.name, s.punt, s.code, c(s.dN * 1000), c(s.dE * 1000), c(s.dH * 1000), c(s.N, 4), c(s.E, 4), c(s.H, 4)].join(";"));
+        download(`${safeName(S.name)}_verschuivingen.csv`, "\ufeff" + L.join("\r\n") + "\r\n", "text/csv;charset=utf-8");
+        break;
+      }
       case "view": UI.view = d.v; if (d.v === "stappen" && UI.stage >= S.stages.length) UI.stage = 0; render(); window.scrollTo(0, 0); break;
       case "tab": UI.view = "stap"; UI.tab = d.v; render(); window.scrollTo(0, 0); break;
       case "selstage": if (ev.target.closest("button")) return; UI.stage = +d.i; render(); break;
