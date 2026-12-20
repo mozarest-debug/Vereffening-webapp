@@ -23,22 +23,27 @@
         L[i * n + j] = t / d;
       }
     }
-    // inverse van L (onderdriehoek)
-    const Li = new Float64Array(n * n);
+    // inverse van L (onderdriehoek), getransponeerd opgeslagen zodat alle lussen rij voor rij door het geheugen lopen:
+    // T[j*n+k] = (L⁻¹)[k][j]
+    const T = new Float64Array(n * n);
     for (let i = 0; i < n; i++) {
-      Li[i * n + i] = 1 / L[i * n + i];
+      const di = 1 / L[i * n + i], Lrow = i * n;
+      T[i * n + i] = di;
       for (let j = 0; j < i; j++) {
         let s = 0;
-        for (let k = j; k < i; k++) s += L[i * n + k] * Li[k * n + j];
-        Li[i * n + j] = -s / L[i * n + i];
+        const Tj = j * n;
+        for (let k = j; k < i; k++) s += L[Lrow + k] * T[Tj + k];
+        T[Tj + i] = -s * di;
       }
     }
-    // A^-1 = Li^T Li
+    // A⁻¹ = L⁻ᵀ L⁻¹: X[i][j] = Σ_k (L⁻¹)[k][i] (L⁻¹)[k][j] = Σ_k T[i][k] T[j][k]
     const X = new Float64Array(n * n);
     for (let i = 0; i < n; i++) {
+      const Ti = i * n;
       for (let j = 0; j <= i; j++) {
         let s = 0;
-        for (let k = i; k < n; k++) s += Li[k * n + i] * Li[k * n + j];
+        const Tj = j * n;
+        for (let k = i; k < n; k++) s += T[Ti + k] * T[Tj + k];
         X[i * n + j] = s; X[j * n + i] = s;
       }
     }
@@ -102,6 +107,14 @@
       for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) Q[i * n + j] = Qs[i * n + j] / (d[i] * d[j]);
       return { Q, free: false, nullity: 0 };
     }
+    // Vrij netwerk. Snelle route: Cholesky die afhankelijke kolommen (de datum) overslaat → een
+    // gegeneraliseerde inverse Qg en de nulruimte G. Na de S-transformatie is de uitkomst dezelfde als met de
+    // pseudo-inverse (S·Qg·Sᵀ is gelijk voor elke gegeneraliseerde inverse), maar zonder eigenwaarden.
+    if (!M.USE_JACOBI) {
+      const r = M.rankCholesky(Ns, n, 1e-10);
+      const out = r && M.sBasis(r.Qs, r.Gs, r.g, d, n, coordMask);
+      if (out) return out;
+    }
     const { vals, vecs } = M.jacobiEig(Ns, n);
     let vmax = 0;
     for (let i = 0; i < n; i++) vmax = Math.max(vmax, vals[i]);
@@ -147,6 +160,142 @@
     const SQ = M.matMul(S, Qp, n, n, n);
     const Q = M.matMulT(SQ, S, n, n, n);
     return { Q, free: true, nullity: g };
+  };
+
+  // Snelle Cholesky (L Lᵀ) die afhankelijke kolommen overslaat: een overgeslagen kolom blijft nul,
+  // zodat alle sommen gewoon over k < j lopen. A wordt geschaald met d (A_ij / d_i d_j) als d gegeven is.
+  M.cholSkip = function (A, n, tol, d) {
+    const L = new Float64Array(n * n), skip = [];
+    for (let j = 0; j < n; j++) {
+      const Lj = j * n;
+      let s = d ? A[Lj + j] / (d[j] * d[j]) : A[Lj + j];
+      for (let k = 0; k < j; k++) s -= L[Lj + k] * L[Lj + k];
+      if (!(s > tol)) { skip.push(j); continue; }
+      const dj = Math.sqrt(s), inv = 1 / dj;
+      L[Lj + j] = dj;
+      for (let i = j + 1; i < n; i++) {
+        const Li = i * n;
+        let t = d ? A[Li + j] / (d[i] * d[j]) : A[Li + j];
+        for (let k = 0; k < j; k++) t -= L[Li + k] * L[Lj + k];
+        L[Li + j] = t * inv;
+      }
+    }
+    return { L, skip };
+  };
+  // los (L Lᵀ) y = r op over de niet-overgeslagen indices (overgeslagen: y = 0)
+  M.cholSkipSolve = function (L, n, r) {
+    const y = new Float64Array(n);
+    for (let i = 0; i < n; i++) { const Li = i * n, dii = L[Li + i]; if (!dii) continue; let t = r[i]; for (let k = 0; k < i; k++) t -= L[Li + k] * y[k]; y[i] = t / dii; }
+    for (let i = n - 1; i >= 0; i--) { const dii = L[i * n + i]; if (!dii) { y[i] = 0; continue; } let t = y[i]; for (let k = i + 1; k < n; k++) t -= L[k * n + i] * y[k]; y[i] = t / dii; }
+    return y;
+  };
+
+  // Cholesky met overslaan van afhankelijke kolommen (geschaalde matrix, diagonaal ≈ 1).
+  // Geeft Qs = gegeneraliseerde inverse (inverse op de behouden kolommen, nul elders) en de nulruimte Gs (n × g).
+  M.rankCholesky = function (A, n, tol) {
+    const L = new Float64Array(n * n), keep = [], skip = [];
+    for (let j = 0; j < n; j++) {
+      let s = A[j * n + j];
+      for (const k of keep) s -= L[j * n + k] * L[j * n + k];
+      if (!(s > tol)) { skip.push(j); continue; }
+      const dj = Math.sqrt(s);
+      L[j * n + j] = dj;
+      for (let i = j + 1; i < n; i++) {
+        let t = A[i * n + j];
+        for (const k of keep) t -= L[i * n + k] * L[j * n + k];
+        L[i * n + j] = t / dj;
+      }
+      keep.push(j);
+    }
+    const m = keep.length, g = skip.length;
+    if (!g) return null;
+    const Akk = new Float64Array(m * m);
+    for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) Akk[a * m + b] = A[keep[a] * n + keep[b]];
+    const Ik = M.cholInverse(Akk, m, tol * 1e-3);
+    if (!Ik) return null;
+    const Qs = new Float64Array(n * n);
+    for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) Qs[keep[a] * n + keep[b]] = Ik[a * m + b];
+    // nulruimte: G_d = I, G_k = -A_kk⁻¹ A_kd
+    const Gs = new Float64Array(n * g);
+    for (let c = 0; c < g; c++) {
+      const dcol = skip[c];
+      Gs[dcol * g + c] = 1;
+      for (let a = 0; a < m; a++) {
+        let t = 0;
+        for (let b = 0; b < m; b++) t += Ik[a * m + b] * A[keep[b] * n + dcol];
+        Gs[keep[a] * g + c] = -t;
+      }
+    }
+    // controle: A·G ≈ 0 (anders is het geen echte nulruimte, dan terugvallen op de eigenwaardemethode)
+    for (let c = 0; c < g; c++) {
+      let mx = 0, gn = 0;
+      for (let i = 0; i < n; i++) { let t = 0; for (let j = 0; j < n; j++) t += A[i * n + j] * Gs[j * g + c]; mx = Math.max(mx, Math.abs(t)); gn = Math.max(gn, Math.abs(Gs[i * g + c])); }
+      if (mx > 1e-6 * Math.max(gn, 1)) return null;
+    }
+    return { Qs, Gs, g };
+  };
+  // S-transformatie naar minimum-norm over de coördinaat-onbekenden; Qs, Gs in geschaalde ruimte
+  M.sBasis = function (Qs, Gs, g, d, n, coordMask) {
+    const Qp = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const q = Qs[i * n + j]; if (q) Qp[i * n + j] = q / (d[i] * d[j]); }
+    const G = new Float64Array(n * g);
+    for (let i = 0; i < n; i++) for (let k = 0; k < g; k++) G[i * g + k] = Gs[i * g + k] / d[i];
+    const w = new Float64Array(n);
+    for (let i = 0; i < n; i++) w[i] = coordMask ? (coordMask[i] ? 1 : 0) : 1;
+    const GtWG = new Float64Array(g * g);
+    for (let a = 0; a < g; a++) for (let b = 0; b < g; b++) { let s = 0; for (let i = 0; i < n; i++) s += G[i * g + a] * w[i] * G[i * g + b]; GtWG[a * g + b] = s; }
+    const Gi = M.generalInverse(GtWG, g);
+    if (!Gi) return null;
+    const H = new Float64Array(n * g);
+    for (let i = 0; i < n; i++) for (let b = 0; b < g; b++) { let s = 0; for (let a = 0; a < g; a++) s += G[i * g + a] * Gi[a * g + b]; H[i * g + b] = s; }
+    // Q = S Qp Sᵀ met S = I − H Gᵀ W, zonder S zelf op te bouwen:
+    // T = Qp − H (GᵀW Qp);  Q = T − (T W G) Hᵀ
+    const WGtQ = new Float64Array(g * n);
+    for (let a = 0; a < g; a++) for (let j = 0; j < n; j++) { let s = 0; for (let i = 0; i < n; i++) if (w[i]) s += G[i * g + a] * Qp[i * n + j]; WGtQ[a * n + j] = s; }
+    const T = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { let s = Qp[i * n + j]; for (let a = 0; a < g; a++) s -= H[i * g + a] * WGtQ[a * n + j]; T[i * n + j] = s; }
+    const TWG = new Float64Array(n * g);
+    for (let i = 0; i < n; i++) for (let a = 0; a < g; a++) { let s = 0; for (let j = 0; j < n; j++) if (w[j]) s += T[i * n + j] * G[j * g + a]; TWG[i * g + a] = s; }
+    const Q = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { let s = T[i * n + j]; for (let a = 0; a < g; a++) s -= TWG[i * g + a] * H[j * g + a]; Q[i * n + j] = s; }
+    return { Q, free: true, nullity: g };
+  };
+
+  // Alleen oplossen (zonder inverse) voor de iteraties: N x = b, bij datumdefect de minimum-norm-oplossing
+  // over de coördinaat-onbekenden (zelfde S-basis als invNormal). Ongeveer 3× sneller dan een volledige inverse.
+  M.solveNormal = function (N, b, n, coordMask) {
+    if (n === 0) return new Float64Array(0);
+    const d = new Float64Array(n);
+    for (let i = 0; i < n; i++) d[i] = Math.sqrt(Math.max(N[i * n + i], 1e-30));
+    const { L, skip } = M.cholSkip(N, n, 1e-10, d);
+    const keep = [];
+    for (let i = 0; i < n; i++) if (L[i * n + i]) keep.push(i);
+    const solveK = (r) => M.cholSkipSolve(L, n, r);
+    const bs = new Float64Array(n);
+    for (let i = 0; i < n; i++) bs[i] = b[i] / d[i];
+    const ys = solveK(bs);
+    const x = new Float64Array(n);
+    for (let i = 0; i < n; i++) x[i] = ys[i] / d[i];
+    if (!skip.length) return x;
+    // nulruimte G (ongeschaald) en minimum-norm-correctie x − G (GᵀWG)⁻¹ GᵀW x
+    const g = skip.length, G = new Float64Array(n * g);
+    skip.forEach((dc, c) => {
+      const r = new Float64Array(n);
+      for (const i of keep) r[i] = -N[i * n + dc] / (d[i] * d[dc]);
+      const gs = solveK(r);
+      gs[dc] = 1;
+      for (let i = 0; i < n; i++) G[i * g + c] = gs[i] / d[i];
+    });
+    const w = (i) => (coordMask ? (coordMask[i] ? 1 : 0) : 1);
+    const GtWG = new Float64Array(g * g), GtWx = new Float64Array(g);
+    for (let a2 = 0; a2 < g; a2++) {
+      for (let i = 0; i < n; i++) if (w(i)) GtWx[a2] += G[i * g + a2] * x[i];
+      for (let b2 = 0; b2 < g; b2++) { let s = 0; for (let i = 0; i < n; i++) if (w(i)) s += G[i * g + a2] * G[i * g + b2]; GtWG[a2 * g + b2] = s; }
+    }
+    const Gi = M.generalInverse(GtWG, g);
+    if (!Gi) return null;
+    for (let i = 0; i < n; i++) { let s = 0; for (let a2 = 0; a2 < g; a2++) for (let b2 = 0; b2 < g; b2++) s += G[i * g + a2] * Gi[a2 * g + b2] * GtWx[b2]; x[i] -= s; }
+    return x;
   };
 
   // Gauss-Jordan inverse (klein, algemeen)

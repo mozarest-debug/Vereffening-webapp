@@ -188,14 +188,20 @@
       }
       if (src.kind === "hexml") {
         if (!this.trans) throw new Error("Transformatiegrids RD/NAP ontbreken");
-        const imp = cached("hexml", src, JSON.stringify(S), () => V.loadHexml(src.text, this.trans, S));
+        const o = src.options || {};
+        const gsOpt = o.grondslag ? { grondslag: true, codes: o.gscodes, prefixen: o.gsprefix, minOpst: o.gsmin ? 2 : 0 } : null;
+        const imp = cached("hexml", src, JSON.stringify(S) + JSON.stringify(gsOpt), () => V.loadHexml(src.text, this.trans, S, gsOpt));
+        const G = imp.grondslag;
         const nOcc = imp.net.obs.filter((o) => o.kind === "GNSS").length;
         const nG = Object.keys(imp.gnss).length;
         const nR = imp.net.obs.filter((o) => o.kind === "R").length;
         const edm = new Set(imp.net.obs.filter((o) => o.kind === "R").map((o) => o.meta.reflector));
-        const sum = `${Object.keys(imp.setups).length} opstellingen · ${nR} metingen · ${nG} GNSS-punten` + (nOcc > nG ? ` (${nOcc} bezettingen)` : "");
-        log.push(`${label}: HeXML, ${sum}`);
-        ck.sources.push({ tag: src.tag, name: src.name, kind: "hexml", summary: sum, setups: imp.setups, reflectors: [...edm].filter(Boolean), control: Object.keys(imp.control).length });
+        let sum = `${Object.keys(imp.setups).length} opstellingen · ${nR} metingen · ${nG} GNSS-punten` + (nOcc > nG ? ` (${nOcc} bezettingen)` : "");
+        if (G.filter) sum += ` · alleen grondslag: ${G.weg.length} revisiepunten (${G.wegObs} metingen) weggelaten`;
+        else if (G.detail.length && !G.export) sum += ` · ${G.detail.length} punten lijken revisie`;
+        log.push(`${label}: HeXML${G.export ? " (grondslag-export)" : ""}, ${sum}`);
+        if (G.filter && G.weg.length) log.push(`    weggelaten als revisie: ${G.weg.slice(0, 30).join(", ")}${G.weg.length > 30 ? ` … (+${G.weg.length - 30})` : ""}`);
+        ck.sources.push({ tag: src.tag, name: src.name, kind: "hexml", summary: sum, setups: imp.setups, reflectors: [...edm].filter(Boolean), control: Object.keys(imp.control).length, grondslagExport: G.export, detail: G.detail.length });
         // GNSS-bezettingen vergelijken
         const occ = {};
         for (const o of imp.net.obs) if (o.kind === "GNSS" || o.kind === "GNSSH") {

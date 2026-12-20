@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LandXML xmlns="http://www.landxml.org/schema/LandXML-1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" date="2026-12-08" time="12:00:00.00" readOnly="false" language="English">
+<Units>
+<Metric linearUnit="meter" areaUnit="squareMeter" volumeUnit="cubicMeter" angularUnit="grads" latLongAngularUnit="decimal degrees" temperatureUnit="celsius" pressureUnit="milliBars"/>
+</Units>
+<Application name="Leica Captivate LandXML Export" manufacturer="Leica Geosystems AG" version="9.12">
+<Author company="fictief" timeStamp="2026-12-08T12:00:00.00"/>
+</Application>
+<CgPoints>
+<CgPoint name="gs-0101" oID="gs-0101" code="907" desc="code 907" role="control" timeStamp="2026-12-08T10:20:00.00">440000.000000 150000.000000 1.200000</CgPoint>
+<CgPoint name="gs-0102" oID="gs-0102" code="907" desc="code 907" role="control" timeStamp="2026-12-08T10:20:00.00">440015.000000 150120.000000 1.350000</CgPoint>
+<CgPoint name="gs-0103" oID="gs-0103" code="909" desc="code 909" role="control" timeStamp="2026-12-08T10:20:00.00">440110.000000 150110.000000 1.280000</CgPoint>
+<CgPoint name="gs-0104" oID="gs-0104" code="910" desc="code 910" role="control" timeStamp="2026-12-08T10:20:00.00">440095.000000 149990.000000 1.150000</CgPoint>
+<CgPoint name="08122026_101500" oID="08122026_101500" role="measured" timeStamp="2026-12-08T10:20:00.00">440040.000000 150040.000000 1.900000</CgPoint>
+<CgPoint name="gs-0101@1" oID="gs-0101" code="907" desc="code 907" role="measured" timeStamp="2026-12-08T10:20:01.00">440000.000000 150000.000000 1.200000</CgPoint>
+<CgPoint name="gs-0102@2" oID="gs-0102" code="907" desc="code 907" role="measured" timeStamp="2026-12-08T10:20:02.00">440015.000000 150120.000000 1.350000</CgPoint>
+<CgPoint name="gs-0104@3" oID="gs-0104" code="910" desc="code 910" role="measured" timeStamp="2026-12-08T10:20:03.00">440095.000000 149990.000000 1.150000</CgPoint>
+<CgPoint name="gs-0103@4" oID="gs-0103" code="909" desc="code 909" role="measured" timeStamp="2026-12-08T10:20:04.00">440110.000000 150110.000000 1.280000</CgPoint>
+<CgPoint name="7001@5" oID="7001" code="2001" desc="code 2001" role="measured" timeStamp="2026-12-08T10:20:05.00">440030.000000 150050.000000 0.950000</CgPoint>
+<CgPoint name="7001" oID="7001" code="2001" desc="code 2001" role="measured" timeStamp="2026-12-08T10:20:05.00">440030.000000 150050.000000 0.950000</CgPoint>
+<CgPoint name="7002@6" oID="7002" code="2001" desc="code 2001" role="measured" timeStamp="2026-12-08T10:20:06.00">440032.000000 150060.000000 0.960000</CgPoint>
+<CgPoint name="7002" oID="7002" code="2001" desc="code 2001" role="measured" timeStamp="2026-12-08T10:20:06.00">440032.000000 150060.000000 0.960000</CgPoint>
+<CgPoint name="7003@7" oID="7003" code="300" desc="code 300" role="measured" timeStamp="2026-12-08T10:20:07.00">440050.000000 150055.000000 0.700000</CgPoint>
+<CgPoint name="7003" oID="7003" code="300" desc="code 300" role="measured" timeStamp="2026-12-08T10:20:07.00">440050.000000 150055.000000 0.700000</CgPoint>
+<CgPoint name="7004@8" oID="7004" code="800" desc="code 800" role="measured" timeStamp="2026-12-08T10:20:08.00">440060.000000 150030.000000 1.050000</CgPoint>
+<CgPoint name="7004" oID="7004" code="800" desc="code 800" role="measured" timeStamp="2026-12-08T10:20:08.00">440060.000000 150030.000000 1.050000</CgPoint>
+<CgPoint name="7005@9" oID="7005" code="416" desc="code 416" role="measured" timeStamp="2026-12-08T10:20:09.00">440055.000000 150070.000000 0.990000</CgPoint>
+<CgPoint name="7005" oID="7005" code="416" desc="code 416" role="measured" timeStamp="2026-12-08T10:20:09.00">440055.000000 150070.000000 0.990000</CgPoint>
+<CgPoint name="7010@10" oID="7010" code="908" desc="code 908" role="measured" timeStamp="2026-12-08T10:20:10.00">440045.000000 150075.000000 1.000000</CgPoint>
+<CgPoint name="7010" oID="7010" code="908" desc="code 908" role="measured" timeStamp="2026-12-08T10:20:10.00">440045.000000 150075.000000 1.000000</CgPoint>
+<CgPoint name="08122026_113000" oID="08122026_113000" role="measured" timeStamp="2026-12-08T10:20:10.00">440070.000000 150085.000000 1.950000</CgPoint>
+<CgPoint name="gs-0102@11" oID="gs-0102" code="907" desc="code 907" role="measured" timeStamp="2026-12-08T10:20:11.00">440015.000000 150120.000000 1.350000</CgPoint>
+<CgPoint name="gs-0103@12" oID="gs-0103" code="909" desc="code 909" role="measured" timeStamp="2026-12-08T10:20:12.00">440110.000000 150110.000000 1.280000</CgPoint>
+<CgPoint name="gs-0101@13" oID="gs-0101" code="907" desc="code 907" role="measured" timeStamp="2026-12-08T10:20:13.00">440000.000000 150000.000000 1.200000</CgPoint>
+<CgPoint name="gs-0104@14" oID="gs-0104" code="910" desc="code 910" role="measured" timeStamp="2026-12-08T10:20:14.00">440095.000000 149990.000000 1.150000</CgPoint>
+<CgPoint name="7005@15" oID="7005" code="416" desc="code 416" role="measured" timeStamp="2026-12-08T10:20:15.00">440055.000000 150070.000000 0.990000</CgPoint>
+<CgPoint name="7006@16" oID="7006" code="125" desc="code 125" role="measured" timeStamp="2026-12-08T10:20:16.00">440080.000000 150095.000000 1.010000</CgPoint>
+<CgPoint name="7006" oID="7006" code="125" desc="code 125" role="measured" timeStamp="2026-12-08T10:20:16.00">440080.000000 150095.000000 1.010000</CgPoint>
+<CgPoint name="7007@17" oID="7007" code="2001" desc="code 2001" role="measured" timeStamp="2026-12-08T10:20:17.00">440060.000000 150100.000000 0.980000</CgPoint>
+<CgPoint name="7007" oID="7007" code="2001" desc="code 2001" role="measured" timeStamp="2026-12-08T10:20:17.00">440060.000000 150100.000000 0.980000</CgPoint>
+<CgPoint name="RTCM-Ref 0001" oID="RTCM-Ref 0001" role="reference" timeStamp="2026-12-08T10:20:17.00">441000.000000 152000.000000 5.000000</CgPoint>
+<CgPoint name="7100" oID="7100" code="300" desc="code 300" role="measured" timeStamp="2026-12-08T10:20:17.00">440040.000000 150140.000000 0.900000</CgPoint>
+</CgPoints>
+<PlanFeatures name="Lijnen">
+<PlanFeature name="2001_1"><CoordGeom><Line><Start pntRef="7001">0 0 0</Start><End pntRef="7002">0 0 0</End></Line><Line><Start pntRef="7002">0 0 0</Start><End pntRef="7007">0 0 0</End></Line></CoordGeom></PlanFeature>
+</PlanFeatures>
+<Survey>
+<SurveyHeader name="FICTIEF revisie + grondslag"/>
+<Equipment>
+<InstrumentDetails id="TPS_1" manufacturer="fictief" model="TS fictief" serialNumber="0"/>
+</Equipment>
+<InstrumentSetup id="TPSSetupID_1_1" instrumentDetailsID="TPS_1" stationName="08122026_101500" instrumentHeight="0.000000" orientationAzimuth="0">
+<InstrumentPoint pntRef="08122026_101500" timeStamp="2026-12-08T10:15:00.00">440040.000000 150040.000000 1.900000</InstrumentPoint>
+</InstrumentSetup>
+<ObservationGroup id="oTPSSetupID_1_1">
+<Backsight azimuth="250.000000000000" targetHeight="0.000000" circle="237.654400000000" setupID="TPSSetupID_1_1">
+<BacksightPoint name="gs-0101" pntRef="gs-0101">440000.000000 150000.000000 1.200000</BacksightPoint>
+</Backsight>
+<RawObservation setupID="TPSSetupID_1_1" purpose="resection" targetHeight="0.000000" horizAngle="237.654400000000" zenithAngle="100.787736570892" horizDistance="56.568542" slopeDistance="56.572873" directFace="true" timeStamp="2026-12-08T10:20:01.00">
+<TargetPoint name="gs-0101" pntRef="gs-0101@1">440000.000000 150000.000000 1.200000</TargetPoint>
+</RawObservation>
+<Backsight azimuth="119.282249595846" targetHeight="0.000000" circle="106.936649595846" setupID="TPSSetupID_1_1">
+<BacksightPoint name="gs-0102" pntRef="gs-0102">440015.000000 150120.000000 1.350000</BacksightPoint>
+</Backsight>
+<RawObservation setupID="TPSSetupID_1_1" purpose="resection" targetHeight="0.000000" horizAngle="106.936649595846" zenithAngle="100.417747072049" horizDistance="83.815273" slopeDistance="83.817078" directFace="true" timeStamp="2026-12-08T10:20:02.00">
+<TargetPoint name="gs-0102" pntRef="gs-0102@2">440015.000000 150120.000000 1.350000</TargetPoint>
+</RawObservation>
+<Backsight azimuth="353.029234437674" targetHeight="0.000000" circle="340.683634437674" setupID="TPSSetupID_1_1">
+<BacksightPoint name="gs-0104" pntRef="gs-0104">440095.000000 149990.000000 1.150000</BacksightPoint>
+</Backsight>
+<RawObservation setupID="TPSSetupID_1_1" purpose="resection" targetHeight="0.000000" horizAngle="340.683634437674" zenithAngle="100.642333403435" horizDistance="74.330344" slopeDistance="74.334127" directFace="true" timeStamp="2026-12-08T10:20:03.00">
+<TargetPoint name="gs-0104" pntRef="gs-0104@3">440095.000000 149990.000000 1.150000</TargetPoint>
+</RawObservation>
+<RawObservation setupID="TPSSetupID_1_1" purpose="normal" targetHeight="0.000000" horizAngle="37.654400000000" zenithAngle="100.398706298478" horizDistance="98.994949" slopeDistance="98.996891" directFace="true" timeStamp="2026-12-08T10:20:04.00">
+<TargetPoint name="gs-0103" pntRef="gs-0103@4">440110.000000 150110.000000 1.280000</TargetPoint>
+</RawObservation>
+<RawObservation setupID="TPSSetupID_1_1" purpose="normal" targetHeight="0.000000" horizAngle="137.654400000000" zenithAngle="104.270087289483" horizDistance="14.142136" slopeDistance="14.174008" directFace="true" timeStamp="2026-12-08T10:20:05.00">
+<TargetPoint name="7001" pntRef="7001@5">440030.000000 150050.000000 0.950000</TargetPoint>
+</RawObservation>
+<RawObservation setupID="TPSSetupID_1_1" purpose="normal" targetHeight="0.000000" horizAngle="111.878188318169" zenithAngle="102.776345664917" horizDistance="21.540659" slopeDistance="21.561160" directFace="true" timeStamp="2026-12-08T10:20:06.00">
+<TargetPoint name="7002" pntRef="7002@6">440032.000000 150060.000000 0.960000</TargetPoint>
+</RawObservation>
+<RawObservation setupID="TPSSetupID_1_1" purpose="normal" targetHeight="0.000000" horizAngle="50.220991637800" zenithAngle="104.231355332303" horizDistance="18.027756" slopeDistance="18.067651" directFace="true" timeStamp="2026-12-08T10:20:07.00">
+<TargetPoint name="7003" pntRef="7003@7">440050.000000 150055.000000 0.700000</TargetPoint>
+</RawObservation>
+<RawObservation setupID="TPSSetupID_1_1" purpose="normal" targetHeight="0.000000" horizAngle="358.137676469913" zenithAngle="102.418828027386" horizDistance="22.360680" slopeDistance="22.376830" directFace="true" timeStamp="2026-12-08T10:20:08.00">
+<TargetPoint name="7004" pntRef="7004@8">440060.000000 150030.000000 1.050000</TargetPoint>
+</RawObservation>
+<RawObservation setupID="TPSSetupID_1_1" purpose="normal" targetHeight="0.000000" horizAngle="58.137676469913" zenithAngle="101.726786832293" horizDistance="33.541020" slopeDistance="33.553362" directFace="true" timeStamp="2026-12-08T10:20:09.00">
+<TargetPoint name="7005" pntRef="7005@9">440055.000000 150070.000000 0.990000</TargetPoint>
+</RawObservation>
+<RawObservation setupID="TPSSetupID_1_1" purpose="normal" targetHeight="0.000000" horizAngle="78.620952939827" zenithAngle="101.620219462133" horizDistance="35.355339" slopeDistance="35.366792" directFace="true" timeStamp="2026-12-08T10:20:10.00">
+<TargetPoint name="7010" pntRef="7010@10">440045.000000 150075.000000 1.000000</TargetPoint>
+</RawObservation>
+</ObservationGroup>
+<InstrumentSetup id="TPSSetupID_1_2" instrumentDetailsID="TPS_1" stationName="08122026_113000" instrumentHeight="0.000000" orientationAzimuth="0">
+<InstrumentPoint pntRef="08122026_113000" timeStamp="2026-12-08T11:30:00.00">440070.000000 150085.000000 1.950000</InstrumentPoint>
+</InstrumentSetup>
+<ObservationGroup id="oTPSSetupID_1_2">
+<Backsight azimuth="163.920897454613" targetHeight="0.000000" circle="262.686397454613" setupID="TPSSetupID_1_2">
+<BacksightPoint name="gs-0102" pntRef="gs-0102">440015.000000 150120.000000 1.350000</BacksightPoint>
+</Backsight>
+<RawObservation setupID="TPSSetupID_1_2" purpose="resection" targetHeight="0.000000" horizAngle="262.686397454613" zenithAngle="100.585901549208" horizDistance="65.192024" slopeDistance="65.194785" directFace="true" timeStamp="2026-12-08T10:20:11.00">
+<TargetPoint name="gs-0102" pntRef="gs-0102@11">440015.000000 150120.000000 1.350000</TargetPoint>
+</RawObservation>
+<Backsight azimuth="35.561536897871" targetHeight="0.000000" circle="134.327036897871" setupID="TPSSetupID_1_2">
+<BacksightPoint name="gs-0103" pntRef="gs-0103">440110.000000 150110.000000 1.280000</BacksightPoint>
+</Backsight>
+<RawObservation setupID="TPSSetupID_1_2" purpose="resection" targetHeight="0.000000" horizAngle="134.327036897871" zenithAngle="100.904192111672" horizDistance="47.169906" slopeDistance="47.174664" directFace="true" timeStamp="2026-12-08T10:20:12.00">
+<TargetPoint name="gs-0103" pntRef="gs-0103@12">440110.000000 150110.000000 1.280000</TargetPoint>
+</RawObservation>
+<Backsight azimuth="256.141711279618" targetHeight="0.000000" circle="354.907211279618" setupID="TPSSetupID_1_2">
+<BacksightPoint name="gs-0101" pntRef="gs-0101">440000.000000 150000.000000 1.200000</BacksightPoint>
+</Backsight>
+<RawObservation setupID="TPSSetupID_1_2" purpose="resection" targetHeight="0.000000" horizAngle="354.907211279618" zenithAngle="100.433604516225" horizDistance="110.113578" slopeDistance="110.116132" directFace="true" timeStamp="2026-12-08T10:20:13.00">
+<TargetPoint name="gs-0101" pntRef="gs-0101@13">440000.000000 150000.000000 1.200000</TargetPoint>
+</RawObservation>
+<RawObservation setupID="TPSSetupID_1_2" purpose="normal" targetHeight="0.000000" horizAngle="15.147236484967" zenithAngle="100.518438031072" horizDistance="98.234414" slopeDistance="98.237671" directFace="true" timeStamp="2026-12-08T10:20:14.00">
+<TargetPoint name="gs-0104" pntRef="gs-0104@14">440095.000000 149990.000000 1.150000</TargetPoint>
+</RawObservation>
+<RawObservation setupID="TPSSetupID_1_2" purpose="normal" targetHeight="0.000000" horizAngle="348.765500000000" zenithAngle="102.879047853938" horizDistance="21.213203" slopeDistance="21.234915" directFace="true" timeStamp="2026-12-08T10:20:15.00">
+<TargetPoint name="7005" pntRef="7005@15">440055.000000 150070.000000 0.990000</TargetPoint>
+</RawObservation>
+<RawObservation setupID="TPSSetupID_1_2" purpose="normal" targetHeight="0.000000" horizAngle="148.765500000000" zenithAngle="104.225271583240" horizDistance="14.142136" slopeDistance="14.173341" directFace="true" timeStamp="2026-12-08T10:20:16.00">
+<TargetPoint name="7006" pntRef="7006@16">440080.000000 150095.000000 1.010000</TargetPoint>
+</RawObservation>
+<RawObservation setupID="TPSSetupID_1_2" purpose="normal" targetHeight="0.000000" horizAngle="236.198908362200" zenithAngle="103.422091332520" horizDistance="18.027756" slopeDistance="18.053833" directFace="true" timeStamp="2026-12-08T10:20:17.00">
+<TargetPoint name="7007" pntRef="7007@17">440060.000000 150100.000000 0.980000</TargetPoint>
+</RawObservation>
+</ObservationGroup>
+</Survey>
+<Survey>
+<SurveyHeader name="FICTIEF GNSS"/>
+<Equipment>
+<GPSReceiverDetails id="GPS_1" manufacturer="fictief" model="GNSS fictief" serialNumber="0"/>
+</Equipment>
+<GPSSetup id="RefStationId-1" antennaHeight="0.000000" stationName="RTCM-Ref 0001">
+<GPSPosition pntRef="RTCM-Ref 0001" wgsLatitude="51.957426707036703" wgsLongitude="5.343557856152853" wgsHeight="48.476682">
+<TargetPoint name="RTCM-Ref 0001" pntRef="RTCM-Ref 0001">441000.000000 152000.000000 5.000000</TargetPoint>
+</GPSPosition>
+</GPSSetup>
+<GPSSetup id="GPSSetupID_100" GPSReceiverDetailsID="GPS_1" antennaHeight="2.000000" stationName="gs-0102">
+<GPSPosition pntRef="gs-0102" wgsLatitude="51.948560052235756" wgsLongitude="5.316221272015476" wgsHeight="44.829084">
+<TargetPoint name="gs-0102" pntRef="gs-0102">440015.000000 150120.000000 1.350000</TargetPoint>
+<GPSQCInfoLevel2 covarianceXX="0.0000100" covarianceXY="0.0000010" covarianceXZ="0.0000020" covarianceYY="0.0000070" covarianceYZ="0.0000008" covarianceZZ="0.0000500" RMS="1.000000"/>
+</GPSPosition>
+</GPSSetup>
+<GPSSetup id="GPSSetupID_101" GPSReceiverDetailsID="GPS_1" antennaHeight="2.000000" stationName="gs-0104">
+<GPSPosition pntRef="gs-0104" wgsLatitude="51.949277959226130" wgsLongitude="5.314329219453874" wgsHeight="44.628382">
+<TargetPoint name="gs-0104" pntRef="gs-0104">440095.000000 149990.000000 1.150000</TargetPoint>
+<GPSQCInfoLevel2 covarianceXX="0.0000100" covarianceXY="0.0000010" covarianceXZ="0.0000020" covarianceYY="0.0000070" covarianceYZ="0.0000008" covarianceZZ="0.0000500" RMS="1.000000"/>
+</GPSPosition>
+</GPSSetup>
+<GPSSetup id="GPSSetupID_102" GPSReceiverDetailsID="GPS_1" antennaHeight="2.000000" stationName="7100">
+<GPSPosition pntRef="7100" wgsLatitude="51.948784932336864" wgsLongitude="5.316511825127592" wgsHeight="44.378984">
+<TargetPoint name="7100" pntRef="7100">440040.000000 150140.000000 0.900000</TargetPoint>
+<GPSQCInfoLevel2 covarianceXX="0.0000100" covarianceXY="0.0000010" covarianceXZ="0.0000020" covarianceYY="0.0000070" covarianceYZ="0.0000008" covarianceZZ="0.0000500" RMS="1.000000"/>
+</GPSPosition>
+</GPSSetup>
+<GPSVector setupID_A="RefStationId-1" setupID_B="GPSSetupID_100" dX="0" dY="0" dZ="0">
+<TargetPoint name="gs-0102" pntRef="gs-0102">440015.000000 150120.000000 1.350000</TargetPoint>
+</GPSVector>
+<GPSVector setupID_A="RefStationId-1" setupID_B="GPSSetupID_101" dX="0" dY="0" dZ="0">
+<TargetPoint name="gs-0104" pntRef="gs-0104">440095.000000 149990.000000 1.150000</TargetPoint>
+</GPSVector>
+<GPSVector setupID_A="RefStationId-1" setupID_B="GPSSetupID_102" dX="0" dY="0" dZ="0">
+<TargetPoint name="7100" pntRef="7100">440040.000000 150140.000000 0.900000</TargetPoint>
+</GPSVector>
+</Survey>
+<HexagonLandXML xmlns="http://xml.hexagon.com/schema/HeXML-2.1" xmlns:landxml="http://www.landxml.org/schema/LandXML-1.2">
+<Point uniqueID="gs-0101" class="control" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948424167036" lon="5.314476054140" hghtE="44.678931"/></WGS84><Local><Grid e="150000.000000" n="440000.000000" hghthO="1.200000"/></Local></Coordinates>
+<PointCode code="907" codeDesc="code 907" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="gs-0102" class="control" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948560052236" lon="5.316221272015" hghtE="44.829084"/></WGS84><Local><Grid e="150120.000000" n="440015.000000" hghthO="1.350000"/></Local></Coordinates>
+<PointCode code="907" codeDesc="code 907" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="gs-0103" class="control" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.949413846789" lon="5.316074470158" hghtE="44.758534"/></WGS84><Local><Grid e="150110.000000" n="440110.000000" hghthO="1.280000"/></Local></Coordinates>
+<PointCode code="909" codeDesc="code 909" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="gs-0104" class="control" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.949277959226" lon="5.314329219454" hghtE="44.628382"/></WGS84><Local><Grid e="149990.000000" n="440095.000000" hghthO="1.150000"/></Local></Coordinates>
+<PointCode code="910" codeDesc="code 910" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="08122026_101500" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948784052897" lon="5.315057288082" hghtE="45.378787"/></WGS84><Local><Grid e="150040.000000" n="440040.000000" hghthO="1.900000"/></Local></Coordinates>
+</Point>
+<Point uniqueID="gs-0101@1" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948424167036" lon="5.314476054140" hghtE="44.678931"/></WGS84><Local><Grid e="150000.000000" n="440000.000000" hghthO="1.200000"/></Local></Coordinates>
+<PointCode code="907" codeDesc="code 907" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="gs-0102@2" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948560052236" lon="5.316221272015" hghtE="44.829084"/></WGS84><Local><Grid e="150120.000000" n="440015.000000" hghthO="1.350000"/></Local></Coordinates>
+<PointCode code="907" codeDesc="code 907" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="gs-0104@3" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.949277959226" lon="5.314329219454" hghtE="44.628382"/></WGS84><Local><Grid e="149990.000000" n="440095.000000" hghthO="1.150000"/></Local></Coordinates>
+<PointCode code="910" codeDesc="code 910" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="gs-0103@4" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.949413846789" lon="5.316074470158" hghtE="44.758534"/></WGS84><Local><Grid e="150110.000000" n="440110.000000" hghthO="1.280000"/></Local></Coordinates>
+<PointCode code="909" codeDesc="code 909" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7001@5" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948694259391" lon="5.315202885543" hghtE="44.428862"/></WGS84><Local><Grid e="150050.000000" n="440030.000000" hghthO="0.950000"/></Local></Coordinates>
+<PointCode code="2001" codeDesc="code 2001" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7001" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948694259391" lon="5.315202885543" hghtE="44.428862"/></WGS84><Local><Grid e="150050.000000" n="440030.000000" hghthO="0.950000"/></Local></Coordinates>
+<PointCode code="2001" codeDesc="code 2001" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7002@6" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948712324417" lon="5.315348310260" hghtE="44.438871"/></WGS84><Local><Grid e="150060.000000" n="440032.000000" hghthO="0.960000"/></Local></Coordinates>
+<PointCode code="2001" codeDesc="code 2001" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7002" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948712324417" lon="5.315348310260" hghtE="44.438871"/></WGS84><Local><Grid e="150060.000000" n="440032.000000" hghthO="0.960000"/></Local></Coordinates>
+<PointCode code="2001" codeDesc="code 2001" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7003@7" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948874068219" lon="5.315275325019" hghtE="44.178760"/></WGS84><Local><Grid e="150055.000000" n="440050.000000" hghthO="0.700000"/></Local></Coordinates>
+<PointCode code="300" codeDesc="code 300" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7003" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948874068219" lon="5.315275325019" hghtE="44.178760"/></WGS84><Local><Grid e="150055.000000" n="440050.000000" hghthO="0.700000"/></Local></Coordinates>
+<PointCode code="300" codeDesc="code 300" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7004@8" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948963728480" lon="5.314911545694" hghtE="44.528655"/></WGS84><Local><Grid e="150030.000000" n="440060.000000" hghthO="1.050000"/></Local></Coordinates>
+<PointCode code="800" codeDesc="code 800" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7004" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948963728480" lon="5.314911545694" hghtE="44.528655"/></WGS84><Local><Grid e="150030.000000" n="440060.000000" hghthO="1.050000"/></Local></Coordinates>
+<PointCode code="800" codeDesc="code 800" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7005@9" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948919142006" lon="5.315493434421" hghtE="44.468762"/></WGS84><Local><Grid e="150070.000000" n="440055.000000" hghthO="0.990000"/></Local></Coordinates>
+<PointCode code="416" codeDesc="code 416" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7005" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948919142006" lon="5.315493434421" hghtE="44.468762"/></WGS84><Local><Grid e="150070.000000" n="440055.000000" hghthO="0.990000"/></Local></Coordinates>
+<PointCode code="416" codeDesc="code 416" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7010@10" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948829303877" lon="5.315566304524" hghtE="44.478828"/></WGS84><Local><Grid e="150075.000000" n="440045.000000" hghthO="1.000000"/></Local></Coordinates>
+<PointCode code="908" codeDesc="code 908" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7010" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948829303877" lon="5.315566304524" hghtE="44.478828"/></WGS84><Local><Grid e="150075.000000" n="440045.000000" hghthO="1.000000"/></Local></Coordinates>
+<PointCode code="908" codeDesc="code 908" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="08122026_113000" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.949054097674" lon="5.315711401531" hghtE="45.428708"/></WGS84><Local><Grid e="150085.000000" n="440070.000000" hghthO="1.950000"/></Local></Coordinates>
+</Point>
+<Point uniqueID="gs-0102@11" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948560052236" lon="5.316221272015" hghtE="44.829084"/></WGS84><Local><Grid e="150120.000000" n="440015.000000" hghthO="1.350000"/></Local></Coordinates>
+<PointCode code="907" codeDesc="code 907" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="gs-0103@12" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.949413846789" lon="5.316074470158" hghtE="44.758534"/></WGS84><Local><Grid e="150110.000000" n="440110.000000" hghthO="1.280000"/></Local></Coordinates>
+<PointCode code="909" codeDesc="code 909" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="gs-0101@13" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948424167036" lon="5.314476054140" hghtE="44.678931"/></WGS84><Local><Grid e="150000.000000" n="440000.000000" hghthO="1.200000"/></Local></Coordinates>
+<PointCode code="907" codeDesc="code 907" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="gs-0104@14" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.949277959226" lon="5.314329219454" hghtE="44.628382"/></WGS84><Local><Grid e="149990.000000" n="440095.000000" hghthO="1.150000"/></Local></Coordinates>
+<PointCode code="910" codeDesc="code 910" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7005@15" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948919142006" lon="5.315493434421" hghtE="44.468762"/></WGS84><Local><Grid e="150070.000000" n="440055.000000" hghthO="0.990000"/></Local></Coordinates>
+<PointCode code="416" codeDesc="code 416" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7006@16" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.949144068018" lon="5.315856713719" hghtE="44.488672"/></WGS84><Local><Grid e="150095.000000" n="440080.000000" hghthO="1.010000"/></Local></Coordinates>
+<PointCode code="125" codeDesc="code 125" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7006" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.949144068018" lon="5.315856713719" hghtE="44.488672"/></WGS84><Local><Grid e="150095.000000" n="440080.000000" hghthO="1.010000"/></Local></Coordinates>
+<PointCode code="125" codeDesc="code 125" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7007@17" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948964347237" lon="5.315929725692" hghtE="44.458793"/></WGS84><Local><Grid e="150100.000000" n="440060.000000" hghthO="0.980000"/></Local></Coordinates>
+<PointCode code="2001" codeDesc="code 2001" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="7007" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948964347237" lon="5.315929725692" hghtE="44.458793"/></WGS84><Local><Grid e="150100.000000" n="440060.000000" hghthO="0.980000"/></Local></Coordinates>
+<PointCode code="2001" codeDesc="code 2001" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Point uniqueID="RTCM-Ref 0001" class="reference" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.957426707037" lon="5.343557856153" hghtE="48.476682"/></WGS84><Local><Grid e="152000.000000" n="441000.000000" hghthO="5.000000"/></Local></Coordinates>
+</Point>
+<Point uniqueID="7100" class="measured" subclass="TPS" averageUsage="true">
+<Coordinates><WGS84><Geodetic lat="51.948784932337" lon="5.316511825128" hghtE="44.378984"/></WGS84><Local><Grid e="150140.000000" n="440040.000000" hghthO="0.900000"/></Local></Coordinates>
+<PointCode code="300" codeDesc="code 300" codeGroup="TEST" codeLinework="none"/>
+</Point>
+<Survey>
+<InstrumentSetup uniqueID="TPSSetupID_1_1" tpsSetupMethod="resection">
+<RawObservation targetPntRef="gs-0101@1" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+<RawObservation targetPntRef="gs-0102@2" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+<RawObservation targetPntRef="gs-0104@3" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+<RawObservation targetPntRef="gs-0103@4" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+<RawObservation targetPntRef="7001@5" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+<RawObservation targetPntRef="7002@6" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+<RawObservation targetPntRef="7003@7" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+<RawObservation targetPntRef="7004@8" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+<RawObservation targetPntRef="7005@9" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+<RawObservation targetPntRef="7010@10" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+</InstrumentSetup>
+<InstrumentSetup uniqueID="TPSSetupID_1_2" tpsSetupMethod="resection">
+<RawObservation targetPntRef="gs-0102@11" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+<RawObservation targetPntRef="gs-0103@12" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+<RawObservation targetPntRef="gs-0101@13" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+<RawObservation targetPntRef="gs-0104@14" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+<RawObservation targetPntRef="7005@15" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+<RawObservation targetPntRef="7006@16" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+<RawObservation targetPntRef="7007@17" meanFace="true" edmKind="reflector" reflectorName="GPR1" reflectorConstant="0.000000"/>
+</InstrumentSetup>
+<GPSSetup uniqueID="GPSSetupID_100">
+<GPSPosition targetPntRef="gs-0102" tiltCompensated="false"/>
+</GPSSetup>
+<GPSSetup uniqueID="GPSSetupID_101">
+<GPSPosition targetPntRef="gs-0104" tiltCompensated="false"/>
+</GPSSetup>
+<GPSSetup uniqueID="GPSSetupID_102">
+<GPSPosition targetPntRef="7100" tiltCompensated="false"/>
+</GPSSetup>
+</Survey>
+<Parcel name="VLAK1"/>
+<Codelist><CodeGroup name="TEST"><Code codeName="907" codeDesc="Grondslagpunt"/></CodeGroup></Codelist>
+</HexagonLandXML>
+</LandXML>
