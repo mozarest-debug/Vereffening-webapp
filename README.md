@@ -20,7 +20,7 @@ Alle berekeningen gebeuren lokaal in de browser. Er worden geen gegevens verstuu
 
 ## Downloaden
 
-De kant-en-klare app staat bij [Releases](../../releases): download `Vereffening.html` en open het in Chrome of Edge. Bouwen is alleen nodig als je de broncode wilt aanpassen.
+De kant-en-klare app staat bij [Releases](../../releases): download `Vereffening.html` en open het in Chrome of Edge. Een nieuwe release maken: zie [`release/README.md`](release/README.md). Bouwen is alleen nodig als je de broncode wilt aanpassen.
 
 ## Mappen
 
