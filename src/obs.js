@@ -44,6 +44,8 @@
   function addTpsObservation(net, st, tg, hz, z, sd, ih, th, S, o) {
     const faces = o.faces || 2, prism = o.prism !== false;
     const meta = { ...(o.meta || {}) };
+    // enkele meting in tweede kijkerstand (zenithoek > 200 gon): omrekenen naar eerste kijkerstand
+    if (z > 200 && z < 400) { z = 400 - z; hz = (hz + 200) % 400; meta.kijkerstand2 = true; }
     const zr = z / RHO, Dh = sd * Math.sin(zr);
     const f = S.reduce_to_rd ? rdReductionFactor(net, st, tg) : 1.0;
     const D = Dh * f;

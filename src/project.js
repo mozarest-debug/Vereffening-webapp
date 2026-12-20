@@ -449,6 +449,14 @@
           gnsshCtrl = net.obs.filter((o) => o.kind === "GNSSH");
           net.removeObs((o) => o.kind === "GNSSH");
           if (netTest) netTest.removeObs((o) => o.kind === "GNSSH");
+        } else if (st.gnss_h_controle && st.gnss_h_controle.length) {
+          // GNSS-hoogtes van bepaalde bestanden (tags) alleen ter controle; de ligging blijft meedoen
+          const tags = new Set(st.gnss_h_controle);
+          const sel = (o) => o.kind === "GNSSH" && o.meta && tags.has(o.meta.bron);
+          gnsshCtrl = net.obs.filter(sel);
+          net.removeObs(sel);
+          if (netTest) netTest.removeObs(sel);
+          if (gnsshCtrl.length) log.push(`GNSS-hoogtes alleen ter controle: ${[...tags].join(", ")} (${gnsshCtrl.length} metingen)`);
         }
         R.net = net;
         const adj = (nw) => new V.Adjustment(nw, { testing, estimateScale: st.estimate_scale });
