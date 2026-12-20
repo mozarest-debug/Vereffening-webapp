@@ -13,8 +13,10 @@
     if (err && err.length) throw new Error("XML kan niet gelezen worden");
     return doc;
   };
-  const all = (el, ns, tag) => Array.from(el.getElementsByTagNameNS(ns, tag));
-  const kids = (el, ns, tag) => Array.from(el.childNodes).filter((c) => c.nodeType === 1 && c.namespaceURI === ns && c.localName === tag);
+  // HeXML-namespace: Captivate 9.x schrijft HeXML-2.1, Captivate 12 HeXML-2.3 → elke versie 2.x accepteren
+  const nsOk = (u, ns) => (ns === NH ? /^http:\/\/xml\.hexagon\.com\/schema\/HeXML-2\.\d+$/.test(u || "") : u === ns);
+  const all = (el, ns, tag) => (ns === NH ? Array.from(el.getElementsByTagNameNS("*", tag)).filter((c) => nsOk(c.namespaceURI, ns)) : Array.from(el.getElementsByTagNameNS(ns, tag)));
+  const kids = (el, ns, tag) => Array.from(el.childNodes).filter((c) => c.nodeType === 1 && nsOk(c.namespaceURI, ns) && c.localName === tag);
   const kid = (el, ns, tag) => kids(el, ns, tag)[0] || null;
   const attr = (el, a) => (el && el.hasAttribute(a) ? el.getAttribute(a) : null);
   const f = (v, d = NaN) => { if (v === null || v === undefined || v === "") return d; const x = Number(v); return Number.isFinite(x) ? x : d; };
@@ -146,7 +148,8 @@
     for (const gs of all(doc, NL, "GPSSetup")) for (const gp of kids(gs, NL, "GPSPosition")) { gps.push([attr(gs, "id"), gp]); seen.add(gp); }
     for (const gp of all(doc, NL, "GPSPosition")) if (!seen.has(gp)) gps.push([null, gp]);
     for (const [setupId, gp] of gps) {
-      const name = attr(gp, "pntRef");
+      // tripletnaam (GS7001@4) hoort bij punt GS7001, net als bij de TPS-metingen
+      const name = attr(gp, "pntRef") ? base(attr(gp, "pntRef")) : null;
       const q = kid(gp, NL, "GPSQCInfoLevel2");
       if (!q || !name) continue;
       if (!ok(name)) { res.grondslag.weg.add(base(name)); res.grondslag.wegObs++; continue; }

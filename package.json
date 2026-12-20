@@ -1,6 +1,6 @@
 {
   "name": "vereffening-webapp",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Offline webapp voor de vereffening van grondslagnetwerken (kleinste kwadraten, Delftse toetsing, transformatie RD/NAP)",
   "license": "GPL-3.0-or-later",
   "private": true,
