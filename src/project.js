@@ -3,6 +3,7 @@
 (function (V) {
   "use strict";
   const M = V.M;
+  V.NIET_UIT = "de berekening komt niet uit (geen convergentie). Gebruik deze coördinaten niet; controleer puntnummers en benaderde coördinaten.";
   const f1 = (v, d = 1) => (M.isNum(v) ? v.toFixed(d).replace(".", ",") : "–");
   const sg = (v, d = 1) => (M.isNum(v) ? (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d).replace(".", ",") : "–");
 
@@ -459,7 +460,7 @@
           if (gnsshCtrl.length) log.push(`GNSS-hoogtes alleen ter controle: ${[...tags].join(", ")} (${gnsshCtrl.length} metingen)`);
         }
         R.net = net;
-        const adj = (nw) => new V.Adjustment(nw, { testing, estimateScale: st.estimate_scale });
+        const adj = (nw, light) => new V.Adjustment(nw, { testing, estimateScale: st.estimate_scale, light });
         if (st.snooping) for (const dim of ["2D", "1D"]) this._snoop(pseudo ? netTest : net, dim, st.snooping, R, adj, pseudo ? net : null, new Set(st.snoop_keep || []));
         if (pseudo) {
           if (netTest.obs.some((o) => V.is2D(o.kind))) {
@@ -479,8 +480,13 @@
           const r = R.r2;
           if (r.redundancy === 0) log.push("2D: geen overtalligheid (r = 0) → niet toetsbaar; coördinaten = metingen");
           else if (pseudo && R.r2_test) log.push(`2D eindcoördinaten met bekende punten vast (F = ${f1(r.F, 3)}, ter informatie; de toetsing hierboven is maatgevend)`);
-          else log.push(`2D: F = ${f1(r.F, 3)} (kritiek ${f1(r.F_crit, 3)}) → ${r.F_ok ? "aanvaard" : "VERWORPEN"}, r = ${r.redundancy}${r.free ? " [vrij netwerk]" : ""}`);
+          else if (r.converged) log.push(`2D: F = ${f1(r.F, 3)} (kritiek ${f1(r.F_crit, 3)}) → ${r.F_ok ? "aanvaard" : "VERWORPEN"}, r = ${r.redundancy}${r.free ? " [vrij netwerk]" : ""}`);
           if (r.extra.scale) log.push(`    schaalfactor ${r.extra.scale[0].toFixed(7)} ± ${r.extra.scale[1].toFixed(7)}`);
+        }
+        // Niet uitgekomen (geen convergentie): de coördinaten kunnen dan ver fout zijn terwijl F er goed uitziet.
+        if ([R.r2, R.r2_test].some((r) => r && r.converged === false)) {
+          log.push("2D: " + V.NIET_UIT);
+          R.checks.warnings.push("2D: " + V.NIET_UIT);
         }
         if (hasH && dims !== "2D") {
           R.r1 = adj(net).adjust1d();
@@ -545,7 +551,9 @@
       const kinds = dim === "2D" ? V.is2D : V.is1D;
       if (!net.obs.some((o) => kinds(o.kind))) return;
       for (let k = 0; k < maxrem; k++) {
-        const r = dim === "2D" ? adj(net).adjust2d(20) : adj(net).adjust1d();
+        const r = dim === "2D" ? adj(net, true).adjust2d(20) : adj(net, true).adjust1d();
+        // Komt het niet uit, dan toch doorgaan: vaak is de grootste uitschieter juist de oorzaak (dubbel gebruikt
+        // puntnummer) en komt het daarna wel uit. De einduitkomst wordt hierna apart op convergentie gecontroleerd.
         const rej = r.obs_results.filter((o) => o.rejected && kinds(o.obs.kind) && !keep.has(o.obs.ref || o.obs.kind + ":" + o.obs.frm));
         if (!rej.length) return;
         // grootste genormeerde toetsgrootheid; bij (numeriek) gelijke waarden de eerste waarneming

@@ -1,6 +1,7 @@
 // Correcties (puntnummer / code, hele project) en cache van ingelezen bestanden.
 const V = require("./load.js");
-const D = process.env.DIJK || process.argv[2] || "demo";
+const D = process.env.DIJK || process.argv[2] || require("path").join(__dirname, "..", "demo");
+if (!require("fs").existsSync(D)) { console.log(`OVERGESLAGEN test_correcties: voorbeeldproject ${D} ontbreekt (niet openbaar)`); process.exit(0); }
 let fail = 0;
 const ok = (c, t) => { console.log((c ? "OK  " : "FOUT") + " " + t); if (!c) fail++; };
 function proj(corr) {

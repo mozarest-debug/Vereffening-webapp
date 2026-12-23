@@ -3,7 +3,7 @@
 (function (V) {
   "use strict";
   const M = V.M;
-  const VERSION = "1.4.1";
+  const VERSION = "1.5";
   const THEME_KEY = "vereffening.thema";
   const BUSY_KEY = "vereffening.rekenen";
   const PRESET_KEY = "vereffening.exportvoorinstellingen";
@@ -200,6 +200,7 @@
   }
 
   // ------------------------------------------------------------- afgeleide info
+  const notConv = (...rs) => rs.some((r) => r && r.converged === false);
   function stageStatus(R) {
     if (!R) return { cls: "", text: "nog niet berekend" };
     if (R.error) return { cls: "bad", text: R.error };
@@ -208,6 +209,7 @@
     for (const [lab, r, t] of [["2D", R.r2, R.r2_test], ["1D", R.r1, R.r1_test]]) {
       const x = t || r;
       if (!x) continue;
+      if (notConv(r, t)) { bad = true; parts.push(`${lab} komt niet uit: coördinaten niet gebruiken`); continue; }
       if (x.redundancy === 0) { parts.push(`${lab} niet toetsbaar (r = 0)`); continue; }
       const nrej = x.obs_results.filter((o) => o.rejected).length;
       if (!x.F_ok || nrej) bad = true;
@@ -603,18 +605,20 @@
       <div class="seg">${[["vrij", "Vrij"], ["aansluitend", "Aansluitend"]].map(([k, l]) => `<button class="${UI.phase === k ? "on" : ""}" data-act="phase" data-v="${k}">${l}</button>`).join("")}</div></div>`;
     if (!res) return toggles + (freeNote || `<div class="msg warn">Geen ${UI.dim}-waarnemingen in deze stap.</div>`);
     const T = UI.phase === "aansluitend" && test ? test : res;
+    const nc = notConv(T, res);
     const nrej = T.obs_results.filter((o) => o.rejected).length;
     const maxEll = Object.entries(res.ellipse || {}).reduce((a, [n, e]) => (e[0] > a[1] ? [n, e[0]] : a), ["", 0]);
     const maxSH = UI.dim === "1D" ? Object.entries(res.sd).reduce((a, [n, s]) => (s > a[1] && R.net.points[n].code !== "HI" ? [n, s] : a), ["", 0]) : null;
     const blockCrit = T.obs_results.find((o) => o.resid.length === 2);
     const kpi = `<div class="kpis resv">
-      <div class="kpi ${T.redundancy === 0 ? "" : T.F_ok ? "ok" : "bad"}"><div class="l">F-toets${test && UI.phase === "aansluitend" ? " (bekende punten gewogen)" : ""}</div><div class="v">${T.redundancy ? nl(T.F, 2) : "–"}</div><div class="s">${T.redundancy ? `${T.F_ok ? "Aanvaard" : "Verworpen"} · kritiek ${nl(T.F_crit, 2)}` : "niet toetsbaar (r = 0)"}</div></div>
+      <div class="kpi ${nc ? "bad" : T.redundancy === 0 ? "" : T.F_ok ? "ok" : "bad"}"><div class="l">F-toets${test && UI.phase === "aansluitend" ? " (bekende punten gewogen)" : ""}</div><div class="v">${T.redundancy && !nc ? nl(T.F, 2) : "–"}</div><div class="s">${nc ? "berekening komt niet uit" : T.redundancy ? `${T.F_ok ? "Aanvaard" : "Verworpen"} · kritiek ${nl(T.F_crit, 2)}` : "niet toetsbaar (r = 0)"}</div></div>
       <div class="kpi"><div class="l">Overtalligheid</div><div class="v">${T.redundancy}</div><div class="s">${res.iterations} iteratie${res.iterations > 1 ? "s" : ""}${res.free ? " · vrij netwerk" : ""}</div></div>
       <div class="kpi ${nrej ? "bad" : ""}"><div class="l">Verworpen toetsen</div><div class="v">${nrej}</div><div class="s">kritiek w ${nl(T.obs_results[0] ? new V.Testing(S.settings.alpha0, S.settings.beta0).k_w : NaN, 2)}${blockCrit ? ` · GNSS/bekend T/b ${nl(blockCrit.w_crit, 2)}` : ""}</div></div>
       ${UI.dim === "2D" ? `<div class="kpi"><div class="l">Grootste ellips (1σ)</div><div class="v">${mm(maxEll[1])} mm</div><div class="s">${esc(maxEll[0])}</div></div>` : `<div class="kpi"><div class="l">Grootste σH</div><div class="v">${mm(maxSH[1], 2)} mm</div><div class="s">${esc(maxSH[0])}</div></div>`}</div>`;
     let msg;
     const rejSorted = T.obs_results.filter((o) => o.rejected).sort((a, b) => Math.abs(b.w) / b.w_crit - Math.abs(a.w) / a.w_crit);
-    if (T.redundancy === 0) msg = `<div class="msg warn resv"><b>Geen overtalligheid.</b> Er is niets te toetsen: de coördinaten volgen direct uit de metingen. Meet extra verbindingen of een tweede bezetting.</div>`;
+    if (nc) msg = `<div class="msg bad resv"><b>De berekening komt niet uit.</b> Na ${res.iterations} iteraties verschuiven de punten nog steeds. Gebruik deze coördinaten niet. Meestal klopt een puntnummer niet, is een meting grof fout of ligt een benaderde coördinaat ver weg; kijk bij Controles.</div>`;
+    else if (T.redundancy === 0) msg = `<div class="msg warn resv"><b>Geen overtalligheid.</b> Er is niets te toetsen: de coördinaten volgen direct uit de metingen. Meet extra verbindingen of een tweede bezetting.</div>`;
     else if (!nrej && T.F_ok) msg = `<div class="msg ok resv"><b>Geen verworpen waarnemingen.</b> ${(() => { const kp = T.obs_results.filter((o) => o.obs.kind === "XY" || o.obs.kind === "HH"); return kp.length ? `Alle ${kp.length} bekende punten passen als gewogen aansluitpunt (grootste toets ${nl(Math.max(...kp.map((o) => Math.abs(o.w)).filter(M.isNum), 0), 2)}).` : ""; })()}</div>`;
     else {
       const w = rejSorted[0];
@@ -836,7 +840,9 @@
     const status = results.map((r) => `${esc(r.name)}: ${esc(stageStatus(r).text)}`).join(" · ");
     const nexcl = results.reduce((s, r) => s + r.checks.precheck.filter((g) => !g.kept).length + r.checks.snooping.length, 0) + (o.scope === "alle" ? S.stages.reduce((s, st) => s + st.exclude_refs.length, 0) : curStage().exclude_refs.length);
     const unc = rows.filter((r) => r.controle === "nee").map((r) => r.punt);
+    const nietUit = results.filter((r) => notConv(r.r2, r.r2_test));
     return `<div class="row"><h1 class="grow">Export</h1></div>
+      ${nietUit.length ? `<div class="msg bad"><b>Niet gebruiken voor uitzetwerk.</b> De berekening komt niet uit in ${nietUit.map((r) => esc(r.name)).join(", ")}. De coördinaten hieronder kunnen ver fout zijn.</div>` : ""}
       <section class="card"><h2>Puntcodes</h2><div class="codechips" style="margin-top:8px">${chips}</div></section>
       <section class="card"><h2>Verder filteren</h2><div class="row" style="gap:18px;margin-top:6px">
         <label class="check"><input type="checkbox" data-exp="excludeGnssOnly" ${o.excludeGnssOnly ? "checked" : ""}> Alleen-GNSS-punten weglaten</label>
@@ -848,7 +854,7 @@
       <section class="card tight resv"><div class="row" style="padding:12px 16px"><h2 class="grow">Voorbeeld</h2><span class="small muted">${rows.length} punten · RD / NAP</span></div>
         <div class="tablewrap" style="max-height:420px;overflow:auto"><table><thead><tr><th>Punt</th><th>Code</th><th class="num">x</th><th class="num">y</th><th class="num">H</th>${o.withSd ? '<th class="num">σx / σy / σH (mm)</th>' : ""}<th>Controle</th></tr></thead><tbody>
         ${rows.slice(0, 300).map((r) => `<tr><td class="mono">${esc(r.punt)}</td><td>${esc(r.code)}</td><td class="num">${nl(r.x, 4)}</td><td class="num">${nl(r.y, 4)}</td><td class="num">${nl(r.H, 4)}</td>${o.withSd ? `<td class="num">${mm(r.sx)} / ${mm(r.sy)} / ${mm(r.sH)}</td>` : ""}<td style="${r.controle === "nee" ? "color:var(--warn);font-weight:600" : ""}">${esc(r.controle)}</td></tr>`).join("")}</tbody></table></div></section>
-      <div class="msg info small">${status}.${nexcl ? ` Uitgeschakeld: ${nexcl} meting(en).` : ""}${unc.length ? ` ${unc.join(", ")} ${unc.length > 1 ? "staan" : "staat"} in de lijst met controle = nee.` : ""} Alles staat in het rapport.</div>
+      <div class="msg ${nietUit.length ? "bad" : "info"} small">${status}.${nexcl ? ` Uitgeschakeld: ${nexcl} meting(en).` : ""}${unc.length ? ` ${unc.join(", ")} ${unc.length > 1 ? "staan" : "staat"} in de lijst met controle = nee.` : ""} Alles staat in het rapport.</div>
       <div class="row"><button class="btn pri" data-act="exp-csv">Coördinaten exporteren (.csv / .txt)…</button><button class="btn" data-act="exp-xlsx">Excel met rapport (.xlsx)</button><button class="btn" data-act="exp-report">Rapport (afdrukken / PDF)</button><button class="btn" data-act="exp-txt">Rapport (.txt)</button><button class="btn" data-act="dxf">Netwerk (.dxf)</button></div>
       ${curStage().sources.some((x) => x.kind === "hexml" && !x.disabled) ? `<section class="card"><div class="row"><div class="grow"><h2>Vereffende HeXML voor je eigen stylesheet</h2><div class="help" style="margin-top:4px">Een kopie van je Captivate-bestand waarin alleen de coördinaten van de gemeten punten (en het lijnwerk dat erbij hoort) zijn vervangen door de vereffende waarden. Daarop draai je je NLCS-stylesheet in Dynamo zoals altijd. Gecorrigeerde codes en puntnummers gaan mee.</div></div><button class="btn pri" data-act="exp-hexml">Vereffende HeXML (.xml)…</button></div></section>` : ""}`;
   }

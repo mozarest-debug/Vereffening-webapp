@@ -152,6 +152,7 @@
       this.net = net;
       this.t = opts.testing || new Testing();
       this.estimateScale = !!opts.estimateScale;
+      this.light = !!opts.light; // tussenstap van data snooping: externe betrouwbaarheid niet uitrekenen
     }
 
     // Zijslagen (punt met precies één richting en één afstand vanaf één opstelling, verder niets) hebben
@@ -330,7 +331,7 @@
       };
       const solve = (Q, b) => { const x = new Float64Array(n); for (let r = 0; r < n; r++) { let s = 0; for (let c = 0; c < n; c++) s += Q[r * n + c] * b[c]; x[r] = s; } return x; };
 
-      let it = 0, inv;
+      let it = 0, inv, converged = false;
       for (it = 1; it <= maxIter; it++) {
         const { rows, l } = build();
         const { N, b } = normal(rows, l);
@@ -343,7 +344,7 @@
           else if (u[0] === "K") kScale += dx[j];
           else { C[u[0]][u[1] === "x" ? 0 : 1] += dx[j]; mx = Math.max(mx, Math.abs(dx[j])); }
         });
-        if (mx < tol) break;
+        if (mx < tol) { converged = true; break; }
       }
       if (it > maxIter) it = maxIter;
       const { rows, l } = build();
@@ -368,7 +369,8 @@
       const coords = {};
       for (const p of pts) coords[p] = [C[p][0], C[p][1]];
       return {
-        dim: "2D", coords, sd, ellipse: ell, ...stats, unknowns: unk, free: inv.free, iterations: it,
+        // Niet uitgekomen: de F-toets rekent met gelineariseerde verbeteringen en ziet dat niet → nooit 'aanvaard'.
+        dim: "2D", coords, sd, ellipse: ell, ...stats, F_ok: stats.F_ok && converged, converged, unknowns: unk, free: inv.free, iterations: it,
         extra: { orientations: orient, scale: kIdx >= 0 ? [1 / (1 + kScale), Math.sqrt(Qx[kIdx * n + kIdx])] : null },
         _Q: Qx, _idx: idx, _kIdx: kIdx, _nullity: inv.nullity,
       };
@@ -478,9 +480,11 @@
       const aQa = (r1, v) => r1.reduce((s, [c, a]) => s + a * v[c], 0);
       const coordPts = unk.filter((u) => u[0] !== "o" && u[0] !== "K").map((u) => u[0]);
       const ptsU = [...new Set(coordPts)];
+      const jx = dim2 ? ptsU.map((p) => idx[p + "\u0000x"]) : [], jy = dim2 ? ptsU.map((p) => idx[p + "\u0000y"]) : [];
       const maxShift = (dx) => {
+        if (this.light) return NaN;
         let best = 0;
-        if (dim2) for (const p of ptsU) best = Math.max(best, Math.hypot(dx[idx[p + "\u0000x"]], dx[idx[p + "\u0000y"]]));
+        if (dim2) for (let j = 0; j < jx.length; j++) best = Math.max(best, Math.hypot(dx[jx[j]], dx[jy[j]]));
         else for (let j = 0; j < n; j++) best = Math.max(best, Math.abs(dx[j]));
         return best;
       };
@@ -496,7 +500,7 @@
           else {
             wt = (w * e[i]) / Math.sqrt(q);
             mdb = Math.sqrt(this.t.lambda0 / q);
-            ext = maxShift(v.map((x) => x * w * mdb));
+            ext = this.light ? NaN : maxShift(v.map((x) => x * w * mdb));
           }
           const crit = this.t.k_w;
           out.push({ obs: o, resid: [e[i]], w: wt, w_crit: crit, redundancy: qe * w, mdb, ext_rel: ext, rejected: M.isNum(wt) && Math.abs(wt) > crit });

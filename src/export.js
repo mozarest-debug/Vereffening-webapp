@@ -207,6 +207,7 @@
     const L = [], mm = 1000;
     L.push(`=== Vereffening ${res.dim} ${res.free ? "(VRIJ)" : "(aansluitend)"} ===`);
     L.push(`Iteraties: ${res.iterations}   Overtalligheid r = ${res.redundancy}`);
+    if (res.converged === false) L.push(`LET OP: ${V.NIET_UIT}`);
     if (res.redundancy > 0) L.push(`F-toets: ${nl(res.F, 3)}  kritiek ${nl(res.F_crit, 3)}  -> ${res.F_ok ? "AANVAARD" : "VERWORPEN"}`);
     if (res.extra && res.extra.scale) L.push(`Schaalfactor afstanden: ${res.extra.scale[0].toFixed(7)} ± ${res.extra.scale[1].toFixed(7)}`);
     L.push("", "Coördinaten:");
