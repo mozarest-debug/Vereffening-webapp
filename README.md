@@ -45,6 +45,7 @@ captivate/      stylesheet voor Captivate: grondslag exporteren zonder revisie (
 tools/          bouwscripts
   build.py        bundelt alles tot dist/Vereffening.html
   pack_grids.js   zet de correctiegrids om naar dist/grids.js
+  haal_grids.js   haalt de grids uit een gebouwde app (zonder zelf te downloaden bij NSGI)
   make_codes.py   zet een eigen Captivate-codelijst om naar dist/codes.js
   make_trimble_tests.js   maakt de fictieve Trimble-testbestanden
   make_grondslag_test.js  maakt een fictieve HeXML met grondslag en revisie
@@ -52,6 +53,7 @@ test/           tests
   fixtures/trimble/   fictieve Trimble-testbestanden (.dat, .dc, .csv)
   fixtures/hexml/     fictieve HeXML met grondslag en revisie
   test_trimble.js     test van de Trimble-imports
+  test_convergentie.js  melding als de berekening niet uitkomt
   test_rdnap.js       test van de transformatie met de openbare testset
   test_correcties.js  correcties (puntnummer, code) en cache
   test_grondslag.js   alleen grondslag inlezen; vergelijking met de stylesheet
@@ -67,6 +69,7 @@ Je hebt Python 3 en Node.js nodig. De app gebruikt geen externe bibliotheken.
    ```
    node tools/pack_grids.js pad/naar/rdcorr2018.txt pad/naar/nlgeo2018.txt
    ```
+   Sneller: `npm run grids` haalt dezelfde grids uit de laatste gebouwde app; dan zijn stap 1 en 2 niet nodig.
 3. Optioneel: gebruik je eigen Captivate-codelijst in plaats van de algemene lijst:
    ```
    python3 tools/make_codes.py pad/naar/codelijst.xml
@@ -82,14 +85,23 @@ Je hebt Python 3 en Node.js nodig. De app gebruikt geen externe bibliotheken.
 ## Testen
 
 ```
-node tools/make_trimble_tests.js && node test/test_trimble.js   # Trimble-imports
+npm install          # eenmalig
+npm run grids        # haalt de correctiegrids uit de laatste gebouwde app (dist/grids.js)
+npm test             # rekenkern en import
+```
+
+Op GitHub draait `npm test` vanzelf bij elke push en pull request (`.github/workflows/test.yml`). `test_correcties.js` heeft het voorbeeldproject nodig (map `demo/`) en wordt anders overgeslagen; het stylesheet-deel van `test_grondslag.js` vereist python3 met lxml.
+
+Los te draaien:
+
+```
+node test/test_convergentie.js                                   # melding als de berekening niet uitkomt
 node test/test_rdnap.js pad/naar/Z001_ETRS89andRDNAP.txt         # transformatie (openbare testset van NSGI)
-node test/test_correcties.js MAP                                  # correcties en cache; MAP = map van het voorbeeldproject
 node test/test_zijslagen.js BESTAND.xml                         # zijslagen apart rekenen = alles in één matrix
 node test/test_vrij_snel.js BESTAND.xml                         # vrij netwerk: snelle Cholesky-route = eigenwaardemethode
-node test/test_vereffende_hexml.js                               # vereffende HeXML: alleen coördinaten veranderen, lijnwerk volgt
-node tools/make_grondslag_test.js && node test/test_grondslag.js  # alleen grondslag + stylesheet (stylesheet-deel vereist python3 met lxml)
-npm install && npm run test:ui                                    # interface; vereist een build met --demo
+npm run test:trimble                                              # Trimble-testbestanden opnieuw maken en testen
+npm run test:grondslag                                            # grondslag-testbestand opnieuw maken en testen
+npm run test:ui                                                   # interface; vereist een build met --demo
 ```
 
 De vereffening is daarnaast vergeleken met een Python-referentie-implementatie en met commerciële vereffeningssoftware. Die vergelijkingen gebruiken echte projectgegevens; die zijn niet openbaar en zitten daarom niet in deze repository. Alle testbestanden in deze repository zijn verzonnen.

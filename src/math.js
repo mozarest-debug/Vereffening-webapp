@@ -6,22 +6,32 @@
 
   M.zeros = (n) => new Float64Array(n);
 
+  // Profiel: per rij de kolom van het eerste element dat niet nul is (hooguit de diagonaal).
+  M.profile = function (A, n) {
+    const first = new Int32Array(n);
+    for (let i = 0; i < n; i++) { let j = 0; while (j < i && A[i * n + j] === 0) j++; first[i] = j; }
+    return first;
+  };
+
   // Cholesky-inverse van een symmetrische positief-definiete n x n matrix.
   // Retourneert null als een pivot te klein is (singulier / datumdefect).
   M.cholInverse = function (A, n, tol) {
     tol = tol || 1e-10;
-    const L = new Float64Array(n * n);
-    for (let j = 0; j < n; j++) {
-      let s = A[j * n + j];
-      for (let k = 0; k < j; k++) s -= L[j * n + k] * L[j * n + k];
-      if (!(s > tol)) return null;
-      const d = Math.sqrt(s);
-      L[j * n + j] = d;
-      for (let i = j + 1; i < n; i++) {
-        let t = A[i * n + j];
-        for (let k = 0; k < j; k++) t -= L[i * n + k] * L[j * n + k];
-        L[i * n + j] = t / d;
+    // Rij voor rij, en per rij pas vanaf het eerste element dat niet nul is (profiel). De nullen ervoor doen niets
+    // in de sommen, dus de uitkomst is tot op de laatste bit gelijk; in een langgerekt netwerk scheelt het veel.
+    const L = new Float64Array(n * n), first = M.profile(A, n);
+    for (let i = 0; i < n; i++) {
+      const Li = i * n, fi = first[i];
+      for (let j = fi; j < i; j++) {
+        const Lj = j * n;
+        let t = A[Li + j];
+        for (let k = Math.max(fi, first[j]); k < j; k++) t -= L[Li + k] * L[Lj + k];
+        L[Li + j] = t / L[Lj + j];
       }
+      let s = A[Li + i];
+      for (let k = fi; k < i; k++) s -= L[Li + k] * L[Li + k];
+      if (!(s > tol)) return null;
+      L[Li + i] = Math.sqrt(s);
     }
     // inverse van L (onderdriehoek), getransponeerd opgeslagen zodat alle lussen rij voor rij door het geheugen lopen:
     // T[j*n+k] = (L⁻¹)[k][j]
@@ -32,7 +42,7 @@
       for (let j = 0; j < i; j++) {
         let s = 0;
         const Tj = j * n;
-        for (let k = j; k < i; k++) s += L[Lrow + k] * T[Tj + k];
+        for (let k = Math.max(j, first[i]); k < i; k++) s += L[Lrow + k] * T[Tj + k];
         T[Tj + i] = -s * di;
       }
     }
@@ -165,20 +175,19 @@
   // Snelle Cholesky (L Lᵀ) die afhankelijke kolommen overslaat: een overgeslagen kolom blijft nul,
   // zodat alle sommen gewoon over k < j lopen. A wordt geschaald met d (A_ij / d_i d_j) als d gegeven is.
   M.cholSkip = function (A, n, tol, d) {
-    const L = new Float64Array(n * n), skip = [];
-    for (let j = 0; j < n; j++) {
-      const Lj = j * n;
-      let s = d ? A[Lj + j] / (d[j] * d[j]) : A[Lj + j];
-      for (let k = 0; k < j; k++) s -= L[Lj + k] * L[Lj + k];
-      if (!(s > tol)) { skip.push(j); continue; }
-      const dj = Math.sqrt(s), inv = 1 / dj;
-      L[Lj + j] = dj;
-      for (let i = j + 1; i < n; i++) {
-        const Li = i * n;
+    const L = new Float64Array(n * n), skip = [], first = M.profile(A, n);
+    for (let i = 0; i < n; i++) {
+      const Li = i * n, fi = first[i];
+      for (let j = fi; j < i; j++) {
+        const Lj = j * n, ljj = L[Lj + j];
+        if (!ljj) continue; // overgeslagen kolom
         let t = d ? A[Li + j] / (d[i] * d[j]) : A[Li + j];
-        for (let k = 0; k < j; k++) t -= L[Li + k] * L[Lj + k];
-        L[Li + j] = t * inv;
+        for (let k = Math.max(fi, first[j]); k < j; k++) t -= L[Li + k] * L[Lj + k];
+        L[Li + j] = t * (1 / ljj);
       }
+      let s = d ? A[Li + i] / (d[i] * d[i]) : A[Li + i];
+      for (let k = fi; k < i; k++) s -= L[Li + k] * L[Li + k];
+      if (!(s > tol)) skip.push(i); else L[Li + i] = Math.sqrt(s);
     }
     return { L, skip };
   };
@@ -193,19 +202,21 @@
   // Cholesky met overslaan van afhankelijke kolommen (geschaalde matrix, diagonaal ≈ 1).
   // Geeft Qs = gegeneraliseerde inverse (inverse op de behouden kolommen, nul elders) en de nulruimte Gs (n × g).
   M.rankCholesky = function (A, n, tol) {
-    const L = new Float64Array(n * n), keep = [], skip = [];
-    for (let j = 0; j < n; j++) {
-      let s = A[j * n + j];
-      for (const k of keep) s -= L[j * n + k] * L[j * n + k];
-      if (!(s > tol)) { skip.push(j); continue; }
-      const dj = Math.sqrt(s);
-      L[j * n + j] = dj;
-      for (let i = j + 1; i < n; i++) {
-        let t = A[i * n + j];
-        for (const k of keep) t -= L[i * n + k] * L[j * n + k];
-        L[i * n + j] = t / dj;
+    const L = new Float64Array(n * n), keep = [], skip = [], first = M.profile(A, n);
+    for (let i = 0; i < n; i++) {
+      const Li = i * n, fi = first[i];
+      for (let j = fi; j < i; j++) {
+        const Lj = j * n, ljj = L[Lj + j];
+        if (!ljj) continue; // overgeslagen kolom: blijft nul
+        let t = A[Li + j];
+        for (let k = Math.max(fi, first[j]); k < j; k++) t -= L[Li + k] * L[Lj + k];
+        L[Li + j] = t / ljj;
       }
-      keep.push(j);
+      let s = A[Li + i];
+      for (let k = fi; k < i; k++) s -= L[Li + k] * L[Li + k];
+      if (!(s > tol)) { skip.push(i); continue; }
+      L[Li + i] = Math.sqrt(s);
+      keep.push(i);
     }
     const m = keep.length, g = skip.length;
     if (!g) return null;
