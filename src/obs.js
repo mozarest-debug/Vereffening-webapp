@@ -27,6 +27,7 @@
       alpha0: 0.001, beta0: 0.80,
       precheck_tol_m: 0.30, precheck_tol_mm_per_m: 2.0,
       gnss_h_ctrl_tol_mm: 45,
+      mc_tol_xy_mm: 15, mc_tol_h_mm: 15, mc_naam_m: 1.0, mc_gnss_h_mm: 20,
     };
   }
 
@@ -49,7 +50,7 @@
     const zr = z / RHO, Dh = sd * Math.sin(zr);
     const f = S.reduce_to_rd ? rdReductionFactor(net, st, tg) : 1.0;
     const D = Dh * f;
-    Object.assign(meta, { D_hor: Dh, scale_ppm: (f - 1) * 1e6, faces, edm: meta.edm || (prism ? "prisma" : "reflectorloos") });
+    Object.assign(meta, { th, D_hor: Dh, scale_ppm: (f - 1) * 1e6, faces, edm: meta.edm || (prism ? "prisma" : "reflectorloos") });
     const two = faces >= 2;
     const centrT = prism ? S.centr_pole_mm : S.centr_rl_mm;
     const centr = Math.hypot(centrT, S.centr_station_mm);

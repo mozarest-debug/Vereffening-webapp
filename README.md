@@ -4,6 +4,7 @@ Offline webapp voor de vereffening van grondslagnetwerken. De app is één HTML-
 
 - **Vereffening:** kleinste kwadraten, 2D in RD en 1D in NAP, vrij of aansluitend, met vaste, gewogen of getoetste aansluitpunten. Werkt in stappen (bijvoorbeeld waterpassing → GNSS → total station).
 - **Toetsing (Delftse methode):** F-toets, w-toets (GNSS als 2D-bloktoets), MDB, redundantiegetallen, externe betrouwbaarheid, standaardellipsen, data snooping en een voorcontrole op grove fouten met een suggestie voor het juiste puntnummer.
+- **Meetcheck (vóór het vereffenen):** vergelijkt elke ruwe meting met alle andere, per standplaats en per punt. Vindt hergebruikte puntnamen, een afgeronde ligging van een NAP-bout, een afwijkende stokhoogte of GNSS-hoogte per bestand en punten die per dag op een andere plek liggen. Doet een voorstel per meting (zonder afstand, zonder richting, alleen hoogte, alleen ligging of uit); er gebeurt niets zonder keuze van de gebruiker.
 - **Transformatie:** eigen implementatie van de transformatie tussen ETRS89 en RD/NAP, met de correctiegrids van NSGI. Zelf gecontroleerd met de openbare testpunten, maar niet officieel gevalideerd.
 - **Import:**
   - Leica Captivate HeXML/LandXML (total station en GNSS) en Leica GSI8/16 (total station en digitale waterpassing);
@@ -33,6 +34,7 @@ src/            broncode van de app
   hexml.js        import Leica HeXML/LandXML
   gsi.js          import Leica GSI8/16 en coördinatenlijsten
   trimble.js      import Trimble DiNi M5, DC en .job (experimenteel)
+  meetcheck.js    controle van de metingen vóór het vereffenen (Meetcheck)
   project.js      stappen, bekende punten, correcties, data snooping, cache, MOVE3-import
   export.js       CSV/TXT, XLSX, DXF, rapport
   app.js          gebruikersinterface

@@ -27,7 +27,7 @@ if a.demo:
 
 fonts = (R / "src" / "fonts.css").read_text(encoding="utf-8") if (R / "src" / "fonts.css").exists() else ""
 js = "".join((R / "src" / f"{n}.js").read_text(encoding="utf-8") + "\n"
-             for n in ["math", "rdnap", "core", "obs", "hexml", "gsi", "trimble", "project", "export", "app"])
+             for n in ["math", "rdnap", "core", "obs", "hexml", "gsi", "trimble", "meetcheck", "project", "export", "app"])
 safe = lambda s: s.replace("</script", "<\\/script")
 html = f"""<!doctype html>
 <html lang="nl">

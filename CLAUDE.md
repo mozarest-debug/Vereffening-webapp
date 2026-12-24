@@ -20,6 +20,16 @@ Is downloaden geblokkeerd, geef dan een pad mee: `node tools/haal_grids.js "pad/
 - Data snooping gaat door als een tussenronde niet uitkomt. Dat is expres: vaak is de grootste uitschieter de oorzaak (dubbel gebruikt puntnummer) en komt het daarna wel uit.
 - Σ over het profiel (`M.profile`): nullen vóór het eerste element worden overgeslagen; dat verandert geen bit aan de uitkomst.
 
+## Meetcheck (`src/meetcheck.js`, scherm in `src/app.js`)
+- De controle schakelt nooit zelf iets uit. Keuzes staan in `stage.mc` (`keuze` per meting, `splits`, `benadering`) en in de bronopties `stok_mm` en `gnss_h_ctrl`. Zonder keuzes is de vereffening gelijk aan die van v1.5.
+- Captivate zet elke aansluitmeting (`purpose="resection"`) zelf op `averageUsage="false"`. Alleen `purpose="normal"` met false is een keuze van de landmeter.
+- Voorstellen zijn bewust voorzichtig: alleen als minstens twee andere standplaatsen (of GNSS) elkaar bevestigen, en alleen het onderdeel dat afwijkt (richting óf afstand). Hele metingen weglaten maakte een zwak stuk netwerk 4 cm anders.
+- Een stokfout is alleen te zien als verschil tussen bestanden, niet als hij overal gelijk is.
+- Bekende punten: tot 25 m naast de meting is het hetzelfde punt (afgeronde ligging, zoals een NAP-bout), verder weg een hergebruikte naam. Nooit een punt met bekende hoogte automatisch splitsen: dan raakt de NAP-aansluiting los.
+- De gemeten ligging (`benadering`) geldt niet als het punt vast of gewogen op een andere ligging komt; anders omzeilt ze de voorcontrole en schuift het netwerk mee.
+- Bekend: in de vereffende HeXML houden de ruwe metingen van een gesplitst punt hun oude naam; "schaalfactor meeschatten" telt niet mee in de Meetcheck.
+- Toon in de schermen dag en tijd van de standplaats, geen meetnummers als `punt@123`.
+
 ## Wijzigen en uitbrengen
 - Werk in een branch met een pull request. Het versienummer staat in `src/app.js` (`VERSION`) en `package.json`.
 - Uitbrengen: zie `release/README.md` (map `release/V<versie>/` op `main`).
