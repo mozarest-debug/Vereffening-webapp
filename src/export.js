@@ -99,9 +99,9 @@
   // zijn vervangen door de vereffende waarden. Alles verder blijft teken voor teken gelijk, zodat het eigen
   // NLCS-stylesheet (Captivate/Dynamo) er zonder aanpassing op draait.
   //   coords: { puntnaam: { x (Oost), y (Noord), H } }   (namen na correcties)
-  //   opts:   { renames: Map(oud → nieuw), codes: { naam: code }, label }
+  //   opts:   { renames: Map(oud → nieuw), codes: { naam: code }, label, splits: Map(meting "punt@12" → nieuwe puntnaam) }
   function vereffendeHexml(text, coords, opts) {
-    const o = Object.assign({ renames: new Map(), codes: {}, label: "" }, opts || {});
+    const o = Object.assign({ renames: new Map(), codes: {}, label: "", splits: new Map() }, opts || {});
     const fmt = (v, tok) => { const d = (String(tok).split(".")[1] || "").length; return v.toFixed(Math.max(d, 3)); };
     const attr = (a, k) => { const m = new RegExp(`\\b${k}="([^"]*)"`).exec(a); return m ? m[1] : null; };
     const setAttr = (a, k, v) => (new RegExp(`\\b${k}="[^"]*"`).test(a) ? a.replace(new RegExp(`\\b${k}="[^"]*"`), `${k}="${v}"`) : a);
@@ -112,13 +112,33 @@
     const shifts = [], missing = [], reported = new Set();
     let nPts = 0, nChanged = 0;
     const renameName = (nm, base, fin) => (fin !== base && (nm === base || nm.startsWith(base + "@")) ? fin + nm.slice(base.length) : nm);
+    // 0. gesplitste punten (Meetcheck): elke meting krijgt haar eigen puntnaam. Het gemiddelde punt zonder @ en
+    // GNSS-metingen hebben geen eigen verwijzing; die gaan mee als ze duidelijk bij de gesplitste groep horen.
+    const groepen = new Map(); // puntnaam → { split: [[N, E, naar]], rest: aantal niet-gesplitste metingen }
+    if (o.splits.size) text.replace(/<CgPoint\b([^>]*)>([^<]*)<\/CgPoint>/g, (m, a, body) => {
+      const name = attr(a, "name") || "", base = attr(a, "oID") || name.split("@")[0], v = body.trim().split(/\s+/).map(Number);
+      if (!groepen.has(base)) groepen.set(base, { split: [], rest: 0 });
+      const g = groepen.get(base);
+      if (o.splits.has(name)) g.split.push([v[0], v[1], o.splits.get(name)]); else if (name.includes("@")) g.rest++;
+      return m;
+    });
+    const doel = (name, base, v) => {
+      if (o.splits.has(name)) return o.splits.get(name);
+      const fin = finalOf(base), g = groepen.get(base);
+      if (!g || !g.split.length) return fin;
+      const [d, naar] = g.split.reduce((b, s) => { const q = Math.hypot(s[0] - v[0], s[1] - v[1]); return q < b[0] ? [q, s[2]] : b; }, [Infinity, null]);
+      if (!(d < 1)) return fin;
+      const c = coords[fin], ver = !c || !M.isNum(c.x) || Math.hypot(c.y - v[0], c.x - v[1]) > 1;
+      return ver || (!name.includes("@") && !g.rest) ? naar : fin;
+    };
     // 1. punten
     let out = text.replace(/<CgPoint\b([^>]*)>([^<]*)<\/CgPoint>/g, (m, a, body) => {
       const name = attr(a, "name");
       if (name === null) return m;
       nPts++;
-      const base = attr(a, "oID") || name.split("@")[0], fin = finalOf(base);
+      const base = attr(a, "oID") || name.split("@")[0];
       const tok = body.trim().split(/\s+/), old = tok.map(Number);
+      const fin = doel(name, base, old);
       const c = coords[fin];
       const neu = [...old];
       if (c) {
@@ -144,7 +164,7 @@
     for (const [nm, r] of rec) {
       if (!r.moved || reported.has(r.fin)) continue;
       const main = rec.get(r.base);
-      const q = main && main.moved ? main : r;
+      const q = main && main.moved && main.fin === r.fin ? main : r;
       reported.add(r.fin);
       shifts.push({ punt: r.fin, cg: q === r ? nm : r.base, code: q.code, dN: q.neu[0] - q.old[0], dE: q.neu[1] - q.old[1], dH: q.tok.length >= 3 ? q.neu[2] - q.old[2] : NaN, N: q.neu[0], E: q.neu[1], H: q.neu[2] });
     }

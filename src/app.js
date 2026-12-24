@@ -3,7 +3,7 @@
 (function (V) {
   "use strict";
   const M = V.M;
-  const VERSION = "1.5";
+  const VERSION = "1.6";
   const THEME_KEY = "vereffening.thema";
   const BUSY_KEY = "vereffening.rekenen";
   const PRESET_KEY = "vereffening.exportvoorinstellingen";
@@ -281,7 +281,7 @@
     if (inStage) {
       nav = `<nav class="crumb" aria-label="Waar ben ik"><button class="nav-link" data-act="view" data-v="stappen">Stappen</button><span class="sep">›</span>
         <label><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden">Stap kiezen</span><select data-act="pickstage">${S.stages.map((s, i) => `<option value="${i}" ${i === UI.stage ? "selected" : ""}>Stap ${i + 1} · ${esc(s.name)}</option>`).join("")}</select></label></nav>
-        <nav class="nav" aria-label="Schermen van deze stap">${[["bestanden", "Bestanden"], ["punten", "Punten"], ["vereffening", "Vereffening"], ["export", "Export"]].map(([k, l]) => `<button class="${UI.tab === k ? "on" : ""}" data-act="tab" data-v="${k}">${l}</button>`).join("")}</nav>`;
+        <nav class="nav" aria-label="Schermen van deze stap">${[["bestanden", "Bestanden"], ["meetcheck", "Meetcheck"], ["punten", "Punten"], ["vereffening", "Vereffening"], ["export", "Export"]].map(([k, l]) => `<button class="${UI.tab === k ? "on" : ""}" data-act="tab" data-v="${k}">${l}</button>`).join("")}</nav>`;
     } else {
       nav = `<nav class="nav" aria-label="Hoofdmenu">${[["stappen", "Stappen"], ["controles", "Controles"], ["instellingen", "Instellingen"]].map(([k, l]) => `<button class="${UI.view === k ? "on" : ""}" data-act="view" data-v="${k}">${l}</button>`).join("")}</nav>`;
     }
@@ -304,7 +304,7 @@
     try {
       if (UI.view === "stap" && !curStage()) UI.view = "stappen";
       if (UI.view === "stappen") body = viewStappen();
-      else if (UI.view === "stap") body = { bestanden: viewBestanden, punten: viewPunten, vereffening: viewVereffening, export: viewExport }[UI.tab]();
+      else if (UI.view === "stap") body = { bestanden: viewBestanden, meetcheck: viewMeetcheck, punten: viewPunten, vereffening: viewVereffening, export: viewExport }[UI.tab]();
       else if (UI.view === "kaart") body = viewKaart();
       else if (UI.view === "controles") body = viewControles();
       else if (UI.view === "instellingen") body = viewInstellingen();
@@ -441,7 +441,7 @@
       ${stats.length ? `<section class="card resv"><h2>Wat er is ingelezen</h2><div class="grid2" style="margin-top:10px">${stats.map(([l, n, s]) => `<div><div class="small muted">${l}</div><div class="mono" style="font-size:22px">${n}</div><div class="small muted">${esc(s)}</div></div>`).join("")}</div></section>` : ""}
       ${pre.length ? `<section class="msg warn"><b>Voorcontrole</b>${pre.map((g) => `<div class="row" style="margin-top:6px"><span class="grow">${esc(g.station)} → ${esc(g.doel)} wijkt ${nl(g.afwijking_m, 2)} m af ${g.kept ? "(toch gebruikt)" : "en is uitgeschakeld"}.${g.past_op ? ` Past op <b>${esc(g.past_op)}</b> (${nl(g.past_afstand_m * 1000, 0)} mm): verkeerd puntnummer?` : ""}</span>${g.past_op && !g.kept ? `<button class="btn sm" data-act="rename" data-ref="${esc(g.ref)}" data-from="${esc(g.doel)}" data-to="${esc(g.past_op)}">Hernoemen naar ${esc(g.past_op)}</button>` : ""}<button class="btn sm" data-act="precheck-keep" data-ref="${esc(g.ref)}">${g.kept ? "Weer uitschakelen" : "Toch gebruiken"}</button></div>`).join("")}</section>` : ""}
       ${stageOptions(st)}
-      <div class="foot"><button class="btn" data-act="view" data-v="stappen">← Stappen</button><button class="btn pri" data-act="tab" data-v="punten">Verder naar punten →</button></div>`;
+      <div class="foot"><button class="btn" data-act="view" data-v="stappen">← Stappen</button><button class="btn pri" data-act="tab" data-v="meetcheck">Verder naar Meetcheck →</button></div>`;
   }
   function stageOptions(st) {
     const ov = st.settings ? Object.keys(st.settings).length : 0;
@@ -454,7 +454,7 @@
       <div class="row" style="margin-top:8px;gap:18px">
         <label class="check"><input type="checkbox" data-stage-k="precheck" ${st.precheck ? "checked" : ""}> Voorcontrole op grove fouten</label>
         <label class="check"><input type="checkbox" data-stage-k="estimate_scale" ${st.estimate_scale ? "checked" : ""}> Schaalfactor afstanden meeschatten</label>
-        <label class="check"><input type="checkbox" data-stage-k="follow_captivate" ${st.follow_captivate ? "checked" : ""}> Captivate ja/nee-keuze volgen</label>
+        <label class="check"><input type="checkbox" data-stage-k="follow_captivate" ${st.follow_captivate ? "checked" : ""}> Mijn nee's uit Captivate niet meerekenen</label>
       </div></section>`;
   }
 
@@ -557,6 +557,10 @@
     for (const st of S.stages) {
       for (const r of st.known) if (Array.isArray(r.points)) r.points = r.points.map((x) => (x === from ? to : x));
       if (st.overrides && st.overrides[from]) { st.overrides[to] = st.overrides[from]; delete st.overrides[from]; }
+      const mc = mcOf(st);
+      for (const s of mc.splits) { if (s.from === from) s.from = to; if (s.to === from) s.to = to; }
+      if (mc.benadering[from]) { mc.benadering[to] = mc.benadering[from]; delete mc.benadering[from]; }
+      if (mc.vorig && from in mc.vorig) { mc.vorig[to] = mc.vorig[from]; delete mc.vorig[from]; }
     }
     for (const c of S.corrections) if (c.type === "code" && c.punt === from) c.punt = to;
   }
@@ -577,6 +581,207 @@
     else { patchCodes({ [c.punt]: { undo: true } }); changed({ norecalc: true }); }
   }
   const pointExists = (n) => RES.some((r) => r && r.net && r.net.points[n]);
+
+  // ------------------------------------------------------------- Meetcheck
+  // Controle van de metingen vóór het vereffenen. De controle zelf (src/meetcheck.js) schakelt niets uit;
+  // keuzes komen in st.mc en tellen mee na Herberekenen.
+  const MND = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+  const MCDATA = new WeakMap(); // stap → { r: uitkomst, sig: waar hij bij hoort, ms }
+  const dagTxt = (d) => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d || ""); return m ? `${+m[3]} ${MND[+m[2] - 1]}` : ""; };
+  // Een vrije opstelling heet in Captivate ddmmjjjj_uummss: dat tonen we als dag en tijd. Andere namen blijven zoals ze zijn.
+  function stLabel(st, t) {
+    const m = /^(\d\d)(\d\d)(20\d\d)_(\d\d)(\d\d)\d\d$/.exec(st || "");
+    if (m && +m[2] >= 1 && +m[2] <= 12) return `${+m[1]} ${MND[+m[2] - 1]} · ${m[4]}:${m[5]}`;
+    return st + (t ? ` (${dagTxt(t)})` : "");
+  }
+  const mcOf = (st) => { st.mc = Object.assign({ keuze: {}, splits: [], benadering: {} }, st.mc || {}); return st.mc; };
+  const KEUZE = { houden: ["Houden", "Alles van deze meting telt mee"], afstand: ["Zonder afstand", "Richting en hoogte tellen mee, de afstand niet"], richting: ["Zonder richting", "Afstand en hoogte tellen mee, de richting niet"], hoogte: ["Alleen hoogte", "Richting en afstand tellen niet mee"], ligging: ["Alleen ligging", "De hoogte telt niet mee"], uit: ["Uit", "Niets van deze meting telt mee"] };
+  // alles wat de uitkomst van de controle bepaalt (niet: de keuzes per meting zelf)
+  const mcSig = (st) => JSON.stringify([st.sources.map((s) => [s.id || s.name, s.tag, s.disabled, s.options]), st.known, st.overrides, st.settings, st.gnss_heights, st.gnss_h_controle, st.exclude_refs, st.follow_captivate, st.renames, S.settings, S.corrections, st.mc && st.mc.splits, st.mc && st.mc.benadering]);
+  function runMc(msg) {
+    const st = curStage(), b = document.getElementById("busy");
+    if (b) b.hidden = false;
+    requestAnimationFrame(() => setTimeout(() => {
+      const mist = st.known.some((q) => !q.disabled && q.origin !== "lijst") && S.stages.slice(0, UI.stage).some((s) => { const x = resOf(s); return !x || x.error; });
+      if (mist) { render(); toast("Deze stap gebruikt punten uit een vorige stap. Druk eerst op Herberekenen.", 5000); return; }
+      const t0 = performance.now();
+      const P = new V.Project(getTrans(), S.settings);
+      P.stages = S.stages; P.corrections = S.corrections || [];
+      P.results = S.stages.slice(0, UI.stage).map(resOf).filter((r) => r && !r.error);
+      try { localStorage.setItem(BUSY_KEY, String(Date.now())); } catch (e) { /* geen opslag */ }
+      const R = P.meetcheck(UI.stage);
+      try { localStorage.removeItem(BUSY_KEY); } catch (e) { /* geen opslag */ }
+      if (R.error || !R.mc) { MCDATA.delete(st); render(); toast("Controleren lukt niet: " + (R.error || "geen metingen"), 5000); return; }
+      MCDATA.set(st, { r: Object.assign(R.mc, { uitgezet: R.uitgezet || 0 }), sig: mcSig(st), ms: performance.now() - t0 });
+      UI.keepScroll = true; render();
+      toast(msg || `Gecontroleerd in ${nl((performance.now() - t0) / 1000, 1)} s`, 2200);
+    }, 20));
+  }
+  const mcKeuze = (st, m) => (st.mc && st.mc.keuze && st.mc.keuze[m.ref]) || "houden";
+  function mcSelect(st, m) {
+    const k = mcKeuze(st, m);
+    return `<select class="inl mcsel ${k === "houden" ? "" : "aan"}" data-mc="${esc(m.ref)}" aria-label="Wat telt mee van de meting naar ${esc(m.p)} om ${esc(m.t.slice(11, 16))}">${Object.entries(KEUZE).map(([v, [l, d]]) => `<option value="${v}" title="${esc(d)}" ${v === k ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+  }
+  function mcAdvies(st, m) {
+    if (m.plek2) return `<button class="btn sm" data-act="mc-punt" data-n="${esc(m.p)}">Twee plekken?</button>`;
+    if (m.twijfel) return '<span class="badge warn" title="Deze meting past niet, maar er zijn te weinig andere metingen om te zien welke fout is">Twijfel</span>';
+    if (m.voorstel === "houden") return '<span class="badge ok">Houden</span>';
+    return mcKeuze(st, m) === m.voorstel ? `<span class="badge blue">${KEUZE[m.voorstel][0]} ✓</span>` : `<button class="btn sm" data-act="mc-advies" data-ref="${esc(m.ref)}" title="${esc(KEUZE[m.voorstel][1])}">${KEUZE[m.voorstel][0]}</button>`;
+  }
+  const mcVal = (v, tol, teken) => `<td class="num" style="${Math.abs(v) > tol ? "color:var(--bad);font-weight:700" : ""}">${M.isNum(v) ? (Math.abs(v) < 0.5 ? "0" : teken ? sg(v, 0) : nl(v, 0)) : "–"}</td>`;
+  const mcNee = (m) => (m.nee ? ' <span class="badge warn" title="In Captivate door jou op nee gezet">nee</span>' : "");
+  function viewMeetcheck() {
+    const st = curStage(), D = MCDATA.get(st), mc = mcOf(st);
+    const oud = D && D.sig !== mcSig(st);
+    const kop = `<div class="row"><div class="grow"><h1>Meetcheck</h1><div class="muted">Kijk eerst of je metingen kloppen, en vereffen daarna. Er wordt niets uitgezet zonder dat jij het kiest.</div></div>
+      <button class="btn pri" data-act="mc-run" ${st.sources.length ? "" : "disabled"}>${ICON.refresh} ${D ? "Opnieuw controleren" : "Controleren"}</button></div>`;
+    const foot = '<div class="foot"><button class="btn" data-act="tab" data-v="bestanden">← Bestanden</button><button class="btn pri" data-act="tab" data-v="vereffening">Naar vereffening →</button></div>';
+    if (!D) return kop + `<div class="msg info">${st.sources.length ? "Druk op <b>Controleren</b>. De app rekent dan een proef en vergelijkt elke meting met alle andere. Bij grote jobs duurt dat even." : "Voeg eerst bestanden toe aan deze stap."}</div>` + foot;
+    const V0 = UI.mcView || "overzicht";
+    const seg = `<div class="seg">${[["overzicht", "Overzicht"], ["standplaats", "Per standplaats"], ["punt", "Per punt"]].map(([k, l]) => `<button class="${V0 === k ? "on" : ""}" data-act="mc-view" data-v="${k}">${l}</button>`).join("")}</div>`;
+    const stale = oud ? `<div class="msg warn small">Er is iets veranderd sinds deze controle. <button class="btn sm" data-act="mc-run">Opnieuw controleren</button></div>` : "";
+    return kop + stale + { overzicht: mcOverzicht, standplaats: mcStandplaats, punt: mcPunt }[V0](st, D.r, mc, seg) + foot;
+  }
+  function mcRij(cls, titel, tekst, knop, extra) {
+    const l = { ok: "goed", warn: "let op", bad: "nakijken", info: "gedaan", nvt: "n.v.t." }[cls];
+    return `<div class="mcrij"><span class="badge ${cls === "info" ? "blue" : cls}">${l}</span><div class="grow"><b>${titel}</b><div class="small">${tekst}</div>${extra || ""}</div>${knop || ""}</div>`;
+  }
+  const lijstje = (a, n = 12) => a.slice(0, n).map(esc).join(", ") + (a.length > n ? ` en ${a.length - n} meer` : "");
+  function mcOverzicht(st, r, mc, seg) {
+    const rij = [];
+    // puntnamen
+    const dicht = r.namen.filter((s) => !mc.splits.some((x) => x.from === s.from && x.to === s.to)), open = dicht.filter((s) => !s.keuze), vraag = dicht.filter((s) => s.keuze);
+    if (vraag.length) rij.push(mcRij("bad", "Is dit hetzelfde punt?", "Van deze punten is de hoogte bekend, maar de ligging in het bestand is ver van je meting. Is het hetzelfde punt, dan klopt de ligging in het bestand niet. Is het een ander punt met dezelfde naam, splits het dan.", "", vraag.map((s) => `<div class="mcsub"><span class="mono">${esc(s.from)}</span> ligt in het bestand ${nl(s.afstand_m, 0)} m van je meting <button class="btn sm" data-act="mc-zelfde" data-n="${esc(s.from)}" data-t="${esc(s.to)}">Hetzelfde punt</button> <button class="btn sm" data-act="mc-split-een" data-n="${esc(s.from)}" data-t="${esc(s.to)}">Ander punt: splitsen</button></div>`).join("")));
+    const bf = r.bekendFout;
+    if (bf.length) rij.push(mcRij("bad", "Bekende ligging klopt niet met je meting", "De ligging van dit punt staat vast of telt mee, maar past niet op je meting. Vaak is die ligging afgerond, zoals bij een NAP-bout. Gebruik er dan alleen de hoogte van, anders trekt het je netwerk scheef. Het kan ook een foute meting zijn: kijk dan eerst bij Per punt.", "", bf.map((b) => `<div class="mcsub"><span class="mono">${esc(b.punt)}</span> ligt in het bestand ${nl(b.afstand_m, 2)} m naast je meting <button class="btn sm" data-act="mc-alleenh" data-n="${esc(b.punt)}">Alleen de hoogte gebruiken</button>${b.refs ? ` <button class="btn sm" data-act="mc-bf-split" data-n="${esc(b.punt)}">Ander punt: splitsen</button>` : ""}</div>`).join("")));
+    if (open.length) rij.push(mcRij("bad", `${open.length} puntna${open.length > 1 ? "men" : "am"} op twee plekken gebruikt`, "Splitsen geeft de oudste metingen een eigen naam. Anders trekt de vereffening twee verschillende punten naar elkaar toe.", `<button class="btn pri" data-act="mc-split-all">${open.length > 1 ? "Alle splitsen" : "Splitsen"}</button>`,
+      open.map((s) => `<div class="mcsub"><span class="mono">${esc(s.from)}</span> · ${s.refs.length} meting${s.refs.length > 1 ? "en" : ""}${s.dagen.length ? " van " + s.dagen.map(dagTxt).join(" en ") : ""} ${s.refs.length > 1 ? "liggen" : "ligt"} ${nl(s.afstand_m, s.afstand_m < 10 ? 1 : 0)} m verderop → wordt <span class="mono">${esc(s.to)}</span></div>`).join("")));
+    if (mc.splits.length) rij.push(mcRij("info", "Gesplitste punten", "Deze metingen hebben een eigen puntnaam gekregen.", "", mc.splits.map((s, i) => `<div class="mcsub"><span class="mono">${esc(s.from)}</span> → <span class="mono">${esc(s.to)}</span> (${s.refs.length} meting${s.refs.length > 1 ? "en" : ""}) <button class="btn sm" data-act="mc-unsplit" data-i="${i}">Terug</button></div>`).join("")));
+    if (!open.length && !vraag.length && !mc.splits.length && r.metingen.length) rij.push(mcRij("ok", "Puntnamen", "Geen naam is op twee plekken gebruikt."));
+    // ligging uit bestand klopt niet
+    const ben = r.benadering.filter((b) => !mc.benadering[b.punt]);
+    if (ben.length) rij.push(mcRij("bad", "Ligging uit het bestand klopt niet met je meting", "Vaak is dit een NAP-bout met een afgeronde X en Y. De voorcontrole zou je goede meting dan weggooien, en daarmee ook de aansluiting op NAP.", '<button class="btn pri" data-act="mc-ben-all">Gemeten ligging gebruiken</button>',
+      ben.map((b) => `<div class="mcsub"><span class="mono">${esc(b.punt)}</span> ligt in het bestand ${nl(b.afstand_m, 2)} m naast je meting</div>`).join("")));
+    const gb = Object.keys(mc.benadering);
+    if (gb.length) rij.push(mcRij("info", "Gemeten ligging als begin", lijstje(gb), '<button class="btn sm" data-act="mc-ben-undo">Terug</button>'));
+    // stok
+    const srcs = st.sources.map((s, i) => ({ s, i })).filter(({ s }) => s.kind === "hexml" && !s.disabled && r.stok.some((x) => x.bron === s.tag));
+    const mis = r.stok.filter((x) => M.isNum(x.mm) && Math.abs(x.mm) >= 20 && Math.abs(x.mm) > 4 * x.s_mm).sort((a, b) => b.winst - a.winst);
+    const veld = srcs.length ? `<div class="row" style="margin-top:8px;align-items:flex-end">${srcs.map(({ s, i }) => `<label class="field" title="Vul in hoeveel de stok langer stond dan in het veldboek ingevoerd. Korter: een min ervoor.">${esc(s.tag)}: stok langer (mm)<input class="mono" style="width:110px" inputmode="numeric" data-src="${i}" data-k="stok_mm" value="${s.options && s.options.stok_mm ? nl(s.options.stok_mm, 0) : ""}" placeholder="0"></label>`).join("")}</div>` : "";
+    if (mis.length) {
+      const x = mis[0], rest = r.stok.length > 1 ? "de andere bestanden" : "de rest";
+      rij.push(mcRij("bad", `Stokhoogte van ${esc(x.bron)} past ${nl(Math.abs(x.mm), 0)} mm niet bij ${rest}`, `De hoogtes kloppen weer als de stok bij <b>${esc(x.bron)}</b> ${x.mm > 0 ? "langer" : "korter"} stond dan ingevoerd, óf als hij bij ${rest} juist ${x.mm > 0 ? "korter" : "langer"} stond (± ${nl(x.s_mm, 0)} mm). Welke van de twee het is, kan de app niet zien.`, "", veld));
+    } else if (r.stok.length) rij.push(mcRij(r.beide.length ? "ok" : "warn", "Stokhoogte", r.beide.length ? "De bestanden passen onderling bij elkaar." : "De bestanden passen onderling bij elkaar. Stond de stok overal evenveel verkeerd, dan is dat niet te zien: meet daarvoor één punt met én zonder stok.", "", veld));
+    // GNSS-hoogte
+    const gn = r.gnssH.filter((g) => g.n >= 3), S0 = Object.assign({}, S.settings, st.settings || {});
+    const ctrl = st.sources.filter((s) => s.options && s.options.gnss_h_ctrl);
+    const gmis = gn.filter((g) => Math.abs(g.mm) > S0.mc_gnss_h_mm);
+    if (gmis.length) rij.push(mcRij("warn", "GNSS-hoogte wijkt af van de tachymeter", gmis.map((g) => `${esc(g.bron)}: ${sg(g.mm, 0)} mm (mediaan van ${g.n})`).join(" · ") + ". Je kunt deze hoogtes alleen ter controle gebruiken; de ligging blijft dan meetellen.", "", `<div class="row" style="margin-top:8px">${gmis.map((g) => { const i = st.sources.findIndex((s) => s.tag === g.bron); return i < 0 ? "" : `<button class="btn sm" data-act="mc-gnssh" data-i="${i}">${esc(g.bron)}: alleen controle</button>`; }).join("")}</div>`));
+    if (ctrl.length) rij.push(mcRij("info", "GNSS-hoogte alleen ter controle", lijstje(ctrl.map((s) => s.tag)), "", `<div class="row" style="margin-top:8px">${ctrl.map((s) => `<button class="btn sm" data-act="mc-gnssh" data-i="${st.sources.indexOf(s)}">${esc(s.tag)}: weer meerekenen</button>`).join("")}</div>`));
+    if (!gmis.length && gn.length) rij.push(mcRij("ok", "GNSS-hoogte", gn.map((g) => `${esc(g.bron)} ${sg(g.mm, 0)} mm`).join(" · ") + " tegenover de tachymeter."));
+    // punten op twee plekken
+    if (r.verplaatst.length) rij.push(mcRij("warn", `${r.verplaatst.length} punt${r.verplaatst.length > 1 ? "en liggen" : " ligt"} per dag op een andere plek`, "Verplaatst, een andere sticker, of een fout in de aansluiting van die dag. Dat weet jij het beste.", "", `<div class="row" style="margin-top:8px">${r.verplaatst.map((v) => `<button class="btn sm" data-act="mc-punt" data-n="${esc(v.from)}">${esc(v.from)} · ${v.dagen.map(dagTxt).join(", ")} · ${nl(v.afstand_mm, 0)} mm</button>`).join("")}</div>`));
+    // metingen
+    const adv = r.metingen.filter((m) => m.voorstel !== "houden"), nog = adv.filter((m) => mcKeuze(st, m) !== m.voorstel), tw = r.metingen.filter((m) => m.twijfel);
+    const nk = Object.values(mc.keuze).filter((k) => k && k !== "houden").length;
+    if (!r.metingen.length) rij.push(mcRij("nvt", "Metingen", "Er zijn hier geen tachymetermetingen om te vergelijken. Waterpassing en GNSS controleer je bij Controles en Vereffening."));
+    else rij.push(mcRij(nog.length ? "warn" : adv.length || tw.length ? "info" : "ok", "Metingen", `${r.metingen.length} metingen vanaf ${r.standplaatsen.length} standplaatsen. ${adv.length ? `Bij ${adv.length} is te zien dat de richting, afstand of hoogte niet klopt.` : "Geen duidelijke uitschieters."}${tw.length ? ` Bij ${tw.length} is er twijfel: die passen niet, maar er is te weinig controle.` : ""}${nk ? ` Aangepast: ${nk}.` : ""}${r.uitgezet ? ` Nog ${r.uitgezet} had je al uitgezet; die doen hier niet mee.` : ""}${(adv.length || tw.length) && !st.snooping ? " Zet ook data snooping aan (bij Bestanden): Meetcheck vindt alleen de duidelijke fouten." : ""}`,
+      nog.length ? `<button class="btn pri" data-act="mc-adv-all">${nog.length} voorstel${nog.length > 1 ? "len" : ""} overnemen</button>` : "", `<div class="row" style="margin-top:8px"><button class="btn sm" data-act="mc-view" data-v="standplaats">Bekijk per standplaats</button>${nk ? '<button class="btn sm" data-act="mc-clear">Alles terug naar houden</button>' : ""}</div>`));
+    const nee = r.metingen.filter((m) => m.nee), neeOk = nee.filter((m) => !m.afw);
+    if (nee.length) rij.push(mcRij("ok", "Jouw nee's uit Captivate", `${nee.length} metingen staan op nee. Bij ${neeOk.length} klopt de ruwe meting toch: alleen de coördinaat in het veld was fout, en die rekent de vereffening opnieuw uit.`));
+    if (r.enkel.length) rij.push(mcRij("warn", `${r.enkel.length} punt${r.enkel.length > 1 ? "en" : ""} zonder controle`, `Maar vanaf één standplaats gemeten: ${lijstje(r.enkel)}.`));
+    return `<div class="row">${seg}</div><section class="card tight">${rij.join("")}</section>`;
+  }
+  function mcStandplaats(st, r, mc, seg) {
+    const F = (UI.mcF = UI.mcF || { dag: "", afw: true, nee: false });
+    const dagen = [...new Set(r.standplaatsen.map((s) => V.MC.dag(s.t)).filter(Boolean))].sort();
+    if (F.dag && !dagen.includes(F.dag)) F.dag = "";
+    let L = r.standplaatsen.filter((s) => (!F.dag || V.MC.dag(s.t) === F.dag) && (!F.afw || s.afw) && (!F.nee || s.nee));
+    const sel = L.find((s) => s.st === UI.mcSt) || L[0];
+    const bronnen = new Set(r.standplaatsen.map((s) => s.bron)).size > 1;
+    const balk = `<div class="row">${seg}<span class="grow"></span><select class="inl" data-act="mc-dag" aria-label="Dag" style="min-height:40px"><option value="">Alle dagen</option>${dagen.map((d) => `<option value="${d}" ${d === F.dag ? "selected" : ""}>${dagTxt(d)} ${d.slice(0, 4)}</option>`).join("")}</select>
+      <div class="presets"><button class="${F.afw ? "on" : ""}" aria-pressed="${F.afw}" data-act="mc-f" data-k="afw">Met afwijking</button><button class="${F.nee ? "on" : ""}" aria-pressed="${F.nee}" data-act="mc-f" data-k="nee">Mijn nee's</button></div></div>`;
+    if (!sel) return balk + '<div class="msg ok">Geen standplaatsen met dit filter.</div>';
+    const li = L.map((s) => `<button class="mcst ${s === sel ? "on" : ""}" data-act="mc-st" data-n="${esc(s.st)}"><span class="grow"><b>${esc(stLabel(s.st, s.t))}</b><br><span class="small muted">${s.n} metingen${bronnen ? " · " + esc(s.bron) : ""}</span></span>${s.afw ? `<span class="small" style="color:var(--bad);font-weight:600">${s.afw} afwijkend</span>` : '<span class="small" style="color:var(--ok);font-weight:600">goed</span>'}</button>`).join("");
+    const ms = r.metingen.filter((m) => m.st === sel.st).sort((a, b) => a.t.localeCompare(b.t));
+    const adv = ms.filter((m) => m.voorstel !== "houden" && mcKeuze(st, m) !== m.voorstel);
+    const rows = ms.map((m) => `<tr><td><button class="linkbtn" data-act="mc-punt" data-n="${esc(m.p)}">${esc(m.p)}</button>${mcNee(m)}</td><td class="num">${esc(m.t.slice(11, 16))}</td><td class="num">${nl(m.d, 0)}</td>${mcVal(m.lig, r.tolL)}${mcVal(m.dh, r.tolH, true)}<td class="small">${m.andere ? `${m.passen} van ${m.andere} passen` : m.gnss ? "GNSS" : '<span class="muted">geen andere</span>'}</td><td>${mcAdvies(st, m)}</td><td>${mcSelect(st, m)}</td></tr>`).join("");
+    return balk + `<div class="mcgrid"><section class="card tight mclijst" aria-label="Standplaatsen">${li}</section>
+      <section class="card tight"><div class="row" style="padding:12px 14px"><div class="grow"><h2>Standplaats ${esc(stLabel(sel.st, sel.t))}</h2><div class="small muted">Naam in het veldboek: <span class="mono">${esc(sel.st)}</span> · bestand ${esc(sel.bron)} · ${sel.aansl} aansluitpunt${sel.aansl === 1 ? "" : "en"}</div></div>${adv.length ? `<button class="btn sm pri" data-act="mc-adv-st" data-n="${esc(sel.st)}">${adv.length} voorstel${adv.length > 1 ? "len" : ""} overnemen</button>` : ""}</div>
+      <div class="tablewrap"><table><thead><tr><th>Punt</th><th class="num">Tijd</th><th class="num">Afstand m</th><th class="num">Ligging mm</th><th class="num">Hoogte mm</th><th>Andere standplaatsen</th><th>Voorstel</th><th>Telt mee</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="small muted" style="padding:8px 14px">Ligging en hoogte: hoeveel de ruwe meting afwijkt van waar alle metingen samen het punt leggen. Rood vanaf ${nl(r.tolL, 0)} mm.</div></section></div>`;
+  }
+  function mcPunt(st, r, mc, seg) {
+    const per = {};
+    for (const m of r.metingen) (per[m.p] = per[m.p] || []).push(m);
+    const afw = Object.keys(per).filter((p) => per[p].some((m) => m.afw)).sort(natural), alle = Object.keys(per).sort(natural);
+    if (!alle.length) return `<div class="row">${seg}</div><div class="msg info">Geen metingen.</div>`;
+    const p = per[UI.mcP] ? UI.mcP : afw[0] || alle[0];
+    const L = per[p].sort((a, b) => a.t.localeCompare(b.t)), v = r.verplaatst.find((x) => x.from === p);
+    const opt = (a) => a.map((n) => `<option value="${esc(n)}" ${n === p ? "selected" : ""}>${esc(n)}</option>`).join("");
+    const balk = `<div class="row">${seg}<span class="grow"></span><label class="row" style="gap:8px">Punt <select class="inl" data-act="mc-pk" style="min-height:40px">${afw.length ? `<optgroup label="Met afwijking">${opt(afw)}</optgroup>` : ""}<optgroup label="Alle andere">${opt(alle.filter((n) => !afw.includes(n)))}</optgroup></select></label></div>`;
+    const rows = L.map((m) => `<tr><td><button class="linkbtn" style="font-family:inherit" data-act="mc-st" data-n="${esc(m.st)}">${esc(stLabel(m.st, m.t))}</button>${mcNee(m)}</td><td class="num">${esc(m.t.slice(11, 16))}</td><td class="num">${nl(m.d, 0)}</td>${mcVal(m.lig, r.tolL)}${mcVal(m.dh, r.tolH, true)}<td>${m.plek2 ? '<span class="badge warn">Andere plek</span>' : mcAdvies(st, m)}</td><td>${mcSelect(st, m)}</td></tr>`).join("");
+    // kaartje: waar legt elke meting het punt?
+    const D = L.filter((m) => M.isNum(m.dw) && M.isNum(m.len)).map((m) => { const c = r.coords[m.st], q = r.coords[p], az = Math.atan2(q.x - c.x, q.y - c.y); return { m, dx: m.len * Math.sin(az) + m.dw * Math.cos(az), dy: m.len * Math.cos(az) - m.dw * Math.sin(az) }; });
+    const dagen = [...new Set(L.map((m) => V.MC.dag(m.t)))];
+    const max = Math.max(10, ...D.map((d) => Math.max(Math.abs(d.dx), Math.abs(d.dy)))), k = 130 / max, bar = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].filter((b) => b <= max).pop() || 5;
+    const vorm = (d) => { const x = 160 + d.dx * k, y = 150 - d.dy * k, kl = d.m.lig > r.tolL ? "var(--bad)" : "var(--ok)", i = dagen.indexOf(V.MC.dag(d.m.t)) % 3; const t = `<title>${esc(stLabel(d.m.st, d.m.t))}: ${nl(d.m.lig, 0)} mm</title>`; return i === 0 ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="${kl}" fill-opacity=".7">${t}</circle>` : i === 1 ? `<rect x="${(x - 5).toFixed(1)}" y="${(y - 5).toFixed(1)}" width="10" height="10" fill="${kl}" fill-opacity=".7">${t}</rect>` : `<path d="M${x.toFixed(1)} ${(y - 7).toFixed(1)}l6.5 11h-13z" fill="${kl}" fill-opacity=".7">${t}</path>`; };
+    const vormNaam = ["●", "■", "▲"];
+    const kaart = `<svg viewBox="0 0 320 320" role="img" aria-label="Waar elke meting punt ${esc(p)} legt" style="width:100%;max-height:320px;background:var(--bg);border-radius:var(--rb)"><path d="M160 10V290M20 150H300" stroke="var(--line2)" fill="none"/>${D.map(vorm).join("")}<path d="M${300 - bar * k} 304H300M${300 - bar * k} 299v10M300 299v10" stroke="var(--ink)" stroke-width="1.6" fill="none"/><text x="${292 - bar * k}" y="308" font-size="12" text-anchor="end" fill="var(--ink)">${bar} mm</text></svg>
+      <div class="legend">${dagen.map((d, i) => `<span>${vormNaam[i % 3]} ${dagTxt(d) || "geen datum"}</span>`).join("")}</div>`;
+    const knop = v ? `<p style="margin:0">De metingen van ${v.dagen.map(dagTxt).join(" en ")} liggen ${nl(v.afstand_mm, 0)} mm naast de andere. Is het punt verplaatst, of klopte de aansluiting die dag niet?</p><div class="row"><button class="btn pri" data-act="mc-split-plek" data-n="${esc(p)}">Splitsen in twee punten</button><button class="btn" data-act="mc-plek-hoogte" data-n="${esc(p)}">${v.dagen.map(dagTxt).join(" en ")} alleen hoogte</button></div>`
+      : dagen.length > 1 ? `<label class="field">Is dit op één dag een ander punt?<select data-act="mc-split-dag" data-n="${esc(p)}"><option value="">Dag kiezen om te splitsen…</option>${dagen.map((d) => `<option value="${d}">${dagTxt(d)} ${d.slice(0, 4)}</option>`).join("")}</select></label>` : "";
+    return balk + `<div class="mcgrid punt"><section class="card tight"><div style="padding:12px 14px"><h2>Punt ${esc(p)}</h2><div class="small muted">${L.length} meting${L.length > 1 ? "en" : ""} vanaf ${new Set(L.map((m) => m.st)).size} standplaats${new Set(L.map((m) => m.st)).size > 1 ? "en" : ""}</div></div>
+      <div class="tablewrap"><table><thead><tr><th>Standplaats</th><th class="num">Tijd</th><th class="num">Afstand m</th><th class="num">Ligging mm</th><th class="num">Hoogte mm</th><th>Voorstel</th><th>Telt mee</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+      <section class="card" style="display:flex;flex-direction:column;gap:12px"><h2>${v ? "Twee plekken" : "Waar legt elke meting het punt?"}</h2>${kaart}${knop}</section></div>`;
+  }
+  // bestaat de naam in een andere stap? (de eigen stap niet: daar kan nog een oude uitkomst staan)
+  const elders = (st, n) => RES.some((r) => r && r.net && r.stage !== st && r.net.points[n]);
+  // vrije naam voor een gesplitst punt: P12 → P12A, P12B …
+  function mcVrijeNaam(st, from) {
+    const D = MCDATA.get(st), used = new Set([...(D ? Object.keys(D.r.coords) : []), ...mcOf(st).splits.map((s) => s.to)]);
+    for (let i = 0; i < 26; i++) { const n = from + String.fromCharCode(65 + i); if (!used.has(n) && !elders(st, n)) return n; }
+    return from + "_" + uid();
+  }
+  function mcSplits(st, L) {
+    const mc = mcOf(st);
+    for (const s of L) {
+      const to = s.to && !mc.splits.some((x) => x.to === s.to) && !elders(st, s.to) ? s.to : mcVrijeNaam(st, s.from);
+      mc.splits.push({ from: s.from, to, refs: [...s.refs], xyz: s.xyz });
+      for (const r of s.refs) delete mc.keuze[r];
+    }
+    changed({ why: `Meetcheck: ${L.length > 1 ? L.length + " punten" : L[0].from} gesplitst` });
+    runMc("Gesplitst en opnieuw gecontroleerd");
+  }
+  function mcClick(a, d, st) {
+    const D = MCDATA.get(st), mc = mcOf(st), r = D && D.r;
+    const neem = (L) => { for (const m of L) mc.keuze[m.ref] = m.voorstel; UI.keepScroll = true; changed({ why: "Meetcheck: keuze per meting" }); toast(`${L.length} voorstel${L.length === 1 ? "" : "len"} overgenomen. Druk op Herberekenen om ze mee te rekenen.`); };
+    switch (a) {
+      case "mc-run": runMc(); return;
+      case "mc-view": UI.mcView = d.v; render(); window.scrollTo(0, 0); return;
+      case "mc-st": UI.mcSt = d.n; if (UI.mcView !== "standplaats") { UI.mcView = "standplaats"; UI.mcF = { dag: "", afw: false, nee: false }; } else UI.keepScroll = true; render(); return;
+      case "mc-punt": UI.mcP = d.n; UI.mcView = "punt"; render(); window.scrollTo(0, 0); return;
+      case "mc-f": UI.mcF[d.k] = !UI.mcF[d.k]; render(); return;
+    }
+    if (!r) return;
+    switch (a) {
+      case "mc-advies": neem(r.metingen.filter((m) => m.ref === d.ref)); break;
+      case "mc-adv-all": neem(r.metingen.filter((m) => m.voorstel !== "houden" && mcKeuze(st, m) !== m.voorstel)); break;
+      case "mc-adv-st": neem(r.metingen.filter((m) => m.st === d.n && m.voorstel !== "houden" && mcKeuze(st, m) !== m.voorstel)); break;
+      case "mc-clear": mc.keuze = {}; changed({ why: "Meetcheck: keuze per meting" }); break;
+      case "mc-split-all": mcSplits(st, r.namen.filter((s) => !s.keuze && !mc.splits.some((x) => x.from === s.from && x.to === s.to))); break;
+      case "mc-split-een": mcSplits(st, r.namen.filter((s) => s.from === d.n && s.to === d.t && !mc.splits.some((x) => x.from === s.from && x.to === s.to))); break;
+      case "mc-bf-split": { const b = r.bekendFout.find((x) => x.punt === d.n); if (b && b.refs) mcSplits(st, [{ from: b.punt, refs: b.refs, xyz: [...b.xy, (r.coords[b.punt] || {}).H] }]); break; }
+      case "mc-zelfde": { const s = r.namen.find((x) => x.from === d.n && x.to === d.t); if (s) { mc.benadering[s.from] = [s.xyz[0], s.xyz[1]]; changed({ why: "Meetcheck: gemeten ligging als begin" }); runMc(); } break; }
+      case "mc-alleenh": for (const b of r.bekendFout.filter((x) => x.punt === d.n)) { mc.benadering[b.punt] = b.xy; st.overrides = st.overrides || {}; mc.vorig = mc.vorig || {}; mc.vorig[b.punt] = (st.overrides[b.punt] || {}).xy || null; (st.overrides[b.punt] = st.overrides[b.punt] || {}).xy = "vrij"; } changed({ why: "Meetcheck: alleen de hoogte van bekend punt" }); runMc(); break;
+      case "mc-split-plek": { const v = r.verplaatst.find((x) => x.from === d.n); if (v) mcSplits(st, [v]); break; }
+      case "mc-plek-hoogte": { const v = r.verplaatst.find((x) => x.from === d.n); if (v) { for (const q of v.refs) mc.keuze[q] = "hoogte"; UI.keepScroll = true; changed({ why: "Meetcheck: keuze per meting" }); } break; }
+      case "mc-unsplit": { const [s] = mc.splits.splice(+d.i, 1); for (const x of mc.splits) if (x.from === s.to) x.from = s.from; changed({ why: `Meetcheck: ${s.to} weer ${s.from}` }); runMc("Teruggezet en opnieuw gecontroleerd"); break; }
+      case "mc-ben-all": for (const b of r.benadering) mc.benadering[b.punt] = b.xy; changed({ why: "Meetcheck: gemeten ligging als begin" }); runMc(); break;
+      case "mc-ben-undo": for (const [n, oud] of Object.entries(mc.vorig || {})) { const o = (st.overrides || {})[n]; if (!o || o.xy !== "vrij") continue; if (oud) o.xy = oud; else delete o.xy; if (!Object.keys(o).length) delete st.overrides[n]; } delete mc.vorig; mc.benadering = {}; changed({ why: "Meetcheck: ligging uit bestand" }); runMc(); break;
+      case "mc-gnssh": { const s = st.sources[+d.i]; s.options = s.options || {}; s.options.gnss_h_ctrl = !s.options.gnss_h_ctrl; changed({ why: `${s.name}: GNSS-hoogte` }); runMc(); break; }
+    }
+  }
 
   // ------------------------------------------------------------- Vereffening
   function freeAdjust(R, dim) {
@@ -631,6 +836,8 @@
     for (const r of st.exclude_refs) off.push(`<div class="row small" style="border-top:1px solid var(--line);padding-top:8px"><span class="badge">HANDMATIG</span><span class="grow mono">${esc(r)}</span><button class="btn sm" data-act="excl" data-ref="${esc(r)}">Terugzetten</button></div>`);
     (st.renames || []).forEach((rn, k) => off.push(`<div class="row small" style="border-top:1px solid var(--line);padding-top:8px"><span class="badge">HERNOEMD</span><span class="grow">${esc(rn.ref)}: ${esc(rn.from)} → ${esc(rn.to)}</span><button class="btn sm" data-act="unrename" data-k="${k}">Ongedaan maken</button></div>`));
     for (const r of st.snoop_keep || []) off.push(`<div class="row small" style="border-top:1px solid var(--line);padding-top:8px"><span class="badge">BEHOUDEN</span><span class="grow mono">${esc(r)} wordt niet door data snooping verwijderd</span><button class="btn sm" data-act="snoop-keep" data-ref="${esc(r)}">Opheffen</button></div>`);
+    const nMc = Object.values((st.mc && st.mc.keuze) || {}).filter((k) => k !== "houden").length;
+    if (nMc) off.push(`<div class="row small" style="border-top:1px solid var(--line);padding-top:8px"><span class="badge">MEETCHECK</span><span class="grow">${nMc} meting${nMc > 1 ? "en tellen" : " telt"} niet of deels mee door jouw keuze</span><button class="btn sm" data-act="tab" data-v="meetcheck">Bekijken</button></div>`);
     if (st.follow_captivate && R.checks.captivateNo.length) off.push(`<div class="row small" style="border-top:1px solid var(--line);padding-top:8px"><span class="badge">CAPTIVATE NEE</span><span class="grow">${R.checks.captivateNo.length} metingen volgens Captivate-keuze uitgeschakeld</span></div>`);
     const offBox = off.length ? `<section class="card"><div class="row"><h2 class="grow">Uitgeschakeld in deze stap</h2><span class="small muted">elke regel is terug te zetten</span></div>${off.join("")}</section>` : "";
     // waarnemingen
@@ -642,7 +849,7 @@
     const orow = (r) => {
       const o = r.obs, known = o.kind === "XY" || o.kind === "HH";
       const ref = o.ref || "";
-      return `<tr class="${r.rejected ? "rej" : ""}"><td class="mono" style="font-size:13px">${esc(V.obsLabel(o))}${o.meta && o.meta.hernoemd ? ` <span class="badge warn">was ${esc(o.meta.hernoemd)}</span>` : ""}${o.meta && o.meta.was ? ` <span class="badge was">was ${esc(o.meta.was)}</span>` : ""}<div class="small muted">${esc(known ? "bekend punt (gewogen)" : ref)}${capNo.has(ref) ? ' · <span style="color:var(--warn)">Captivate: nee</span>' : ""}${o.meta && o.meta.faces === 1 ? " · 1 kijkerstand" : ""}</div></td>
+      return `<tr class="${r.rejected ? "rej" : ""}"><td class="mono" style="font-size:13px">${esc(V.obsLabel(o))}${o.meta && o.meta.hernoemd ? ` <span class="badge warn">was ${esc(o.meta.hernoemd)}</span>` : ""}${o.meta && o.meta.was ? ` <span class="badge was">was ${esc(o.meta.was)}</span>` : ""}<div class="small muted">${known ? "bekend punt (gewogen)" : o.meta && o.meta.setup !== undefined && o.meta.time ? `<span title="${esc(ref)}">${esc(stLabel(o.frm, o.meta.time))} · gemeten om ${esc(o.meta.time.slice(11, 16))}</span>` : esc(ref)}${capNo.has(ref) ? ' · <span style="color:var(--warn)">Captivate: nee</span>' : ""}${o.meta && o.meta.faces === 1 ? " · 1 kijkerstand" : ""}</div></td>
         <td class="num">${known ? "–" : esc(V.residText(r))}</td><td class="num" style="${r.rejected ? "color:var(--bad);font-weight:600" : ""}">${nl(r.w, 2)}${r.resid.length === 2 ? " <span class='small muted'>T/b</span>" : ""}</td><td class="num">${nl(r.redundancy, 2)}</td><td class="num">${esc(V.mdbText(r))}</td><td class="num">${isFinite(r.ext_rel) ? mm(r.ext_rel) : "–"}</td>
         <td class="act">${known ? `<button class="btn sm" data-act="ovr" data-n="${esc(o.frm)}" data-k="${o.kind === "XY" ? "xy" : "h"}" data-v="vrij">Vrijlaten</button>` : ref ? `<button class="btn sm" data-act="excl" data-ref="${esc(ref)}" title="Schakelt richting, afstand en hoogteverschil van deze meting uit">Uit</button>` : ""}</td></tr>`;
     };
@@ -938,7 +1145,7 @@
     for (const c of S.corrections || []) if (c.type === "code") codes[c.punt] = c.to || "";
     const label = `Vereffening webapp ${VERSION} · ${S.name} · stap ${UI.stage + 1} ${st.name} · ${new Date().toLocaleString("nl-NL")}`;
     const files = st.sources.filter((x) => x.kind === "hexml" && !x.disabled).map((src) => {
-      const r = V.vereffendeHexml(src.text, R.coords, { renames: ren, codes, label });
+      const r = V.vereffendeHexml(src.text, R.coords, { renames: ren, codes, label, splits: new Map(((st.mc && st.mc.splits) || []).flatMap((s) => s.refs.filter((r) => !src.tag || r.startsWith(src.tag + ":")).map((r) => [src.tag ? r.slice(src.tag.length + 1) : r, s.to]))) });
       return { name: src.name.replace(/\.xml$/i, "") + "_vereffend.xml", src: src.name, filtered: !!(src.options && src.options.grondslag), ...r };
     });
     UI.modal = { kind: "hexml", files };
@@ -1166,6 +1373,8 @@
 
   // ------------------------------------------------------------- events
   function afterRender() {
+    const on = $(".mclijst .mcst.on"); // gekozen standplaats in beeld houden, zonder de pagina te verschuiven
+    if (on) { const l = on.parentElement; l.scrollTop = Math.max(0, on.offsetTop - l.clientHeight / 2 + on.offsetHeight / 2); }
     const hd = document.querySelector("header.top");
     if (hd) document.documentElement.style.setProperty("--toph", hd.offsetHeight + "px");
     const tp = document.getElementById("themepop"), lg = document.querySelector(".logo");
@@ -1189,6 +1398,7 @@
     const st = curStage();
     if (a === "modal-bg" && ev.target !== b) return;
     if (UI.themeOpen && a !== "theme-menu" && a !== "theme") UI.themeOpen = false;
+    if (a.startsWith("mc-")) { if (st) mcClick(a, d, st); return; }
     UI._why = whyClick(a, d, st);
     switch (a) {
       case "theme-menu": UI.themeOpen = !UI.themeOpen; render(); break;
@@ -1308,7 +1518,16 @@
     if (d.expcol) { const m = UI.modal; const set = new Set(m.cfg.cols); if (t.checked) set.add(d.expcol); else set.delete(d.expcol); m.cfg.cols = m.order.filter((k) => set.has(k)); m.preset = ""; render(); return; }
     if (d.expopt) { UI.modal.cfg[d.expopt] = t.checked; UI.modal.preset = ""; render(); return; }
     if (d.m) return;
-    UI._why = d.rule !== undefined ? `regels bekende punten stap ${UI.stage + 1}` : d.src !== undefined && st && st.sources[+d.src] ? `${st.sources[+d.src].name}: ${d.k === "tag" ? "label" : d.k.replace(/^const:/, "prismaconstante ")}` : d.stageK ? `stap ${UI.stage + 1}: ${{ dims: "vereffenen", snooping: "data snooping", gnss_heights: "GNSS-hoogtes", precheck: "voorcontrole", estimate_scale: "schaalfactor", follow_captivate: "Captivate-keuze" }[d.stageK] || d.stageK}` : d.set || d.setb ? `instelling ${(t.getAttribute("aria-label") || d.set || d.setb).split(":")[0]}${UI.settingsTarget !== "project" ? ` (stap ${+UI.settingsTarget + 1})` : ""}` : null;
+    UI._why = d.rule !== undefined ? `regels bekende punten stap ${UI.stage + 1}` : d.src !== undefined && st && st.sources[+d.src] ? `${st.sources[+d.src].name}: ${d.k === "tag" ? "label" : d.k === "stok_mm" ? "stokhoogte" : d.k.replace(/^const:/, "prismaconstante ")}` : d.stageK ? `stap ${UI.stage + 1}: ${{ dims: "vereffenen", snooping: "data snooping", gnss_heights: "GNSS-hoogtes", precheck: "voorcontrole", estimate_scale: "schaalfactor", follow_captivate: "nee's uit Captivate" }[d.stageK] || d.stageK}` : d.set || d.setb ? `instelling ${(t.getAttribute("aria-label") || d.set || d.setb).split(":")[0]}${UI.settingsTarget !== "project" ? ` (stap ${+UI.settingsTarget + 1})` : ""}` : null;
+    if (d.mc !== undefined) { const mc = mcOf(st); if (t.value === "houden") delete mc.keuze[d.mc]; else mc.keuze[d.mc] = t.value; UI.keepScroll = true; changed({ why: "Meetcheck: keuze per meting" }); return; }
+    if (d.act === "mc-dag") { UI.mcF.dag = t.value; render(); return; }
+    if (d.act === "mc-pk") { UI.mcP = t.value; render(); return; }
+    if (d.act === "mc-split-dag") {
+      const D = MCDATA.get(st); if (!D || !t.value) return;
+      const L = D.r.metingen.filter((m) => m.p === d.n && V.MC.dag(m.t) === t.value), c = D.r.coords[d.n];
+      if (L.length && confirm(`De ${L.length} meting(en) van ${dagTxt(t.value)} naar ${d.n} een eigen puntnaam geven?`)) mcSplits(st, [{ from: d.n, refs: L.map((m) => m.ref), xyz: [c.x, c.y, c.H] }]); else { t.value = ""; }
+      return;
+    }
     if (d.act === "pickstage") { UI.stage = +t.value; render(); return; }
     if (d.act === "pfilter-code") { UI.pfilter = t.value ? "code:" + t.value : "alle"; render(); return; }
     if (d.act === "settarget") { UI.settingsTarget = t.value; render(); return; }
@@ -1326,7 +1545,8 @@
     }
     if (d.src !== undefined) {
       const s = st.sources[+d.src];
-      if (d.k === "tag") { const v = t.value.trim().replace(/[:\s]/g, "") || s.tag; s.tag = v; }
+      if (d.k === "tag") { const v = t.value.trim().replace(/[:\s]/g, "") || s.tag; retag(st, s.tag, v); s.tag = v; }
+      else if (d.k === "stok_mm") { const v = num(t.value || "0"); if (v === null) { toast("Ongeldig getal"); render(); return; } s.options = s.options || {}; if (v) s.options.stok_mm = v; else delete s.options.stok_mm; changed(); return; }
       else if (d.k === "prism") s.options.prism = t.value === "1";
       else if (d.k === "start_known") s.options.start_known = t.checked;
       else if (d.k === "soort") s.options.soort = t.value || undefined;
@@ -1364,6 +1584,15 @@
       o.codes = [...set];
       changed({ norecalc: true }); return;
     }
+  }
+  // Het label van een bestand zit in de verwijzing naar elke meting (label:punt@nummer): bij een nieuw label gaan de keuzes mee.
+  function retag(st, van, naar) {
+    if (van === naar) return;
+    const f = (r) => (r.startsWith(van + ":") ? naar + r.slice(van.length) : r), mc = mcOf(st);
+    mc.keuze = Object.fromEntries(Object.entries(mc.keuze).map(([r, k]) => [f(r), k]));
+    for (const s of mc.splits) s.refs = s.refs.map(f);
+    for (const k of ["exclude_refs", "precheck_keep", "snoop_keep"]) st[k] = (st[k] || []).map(f);
+    for (const r of st.renames || []) r.ref = f(r.ref);
   }
   function onInput(ev) {
     const t = ev.target;

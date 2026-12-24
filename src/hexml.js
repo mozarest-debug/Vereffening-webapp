@@ -136,6 +136,8 @@
           res.warnings.push(`Prismaconstante ${ref}: ${refl} staat op ${fmtS(constMm)} mm, Leica-standaard is ${fmtS(exp)} mm.`);
         const tri = res.triplets[ref];
         const meta = { setup: sid, purpose: attr(o, "purpose"), faces: two ? 2 : 1, edm: prism ? "prisma" : "reflectorloos", reflector: refl, const_mm: constMm, captivate_use: tri ? tri.use : null, time: attr(o, "timeStamp") };
+        const vt = tp.textContent.trim().split(/\s+/).map(Number); // coördinaat zoals het veldboek hem had (N E H)
+        if (vt.length >= 2 && M.isNum(vt[0]) && M.isNum(vt[1])) meta.veld = [vt[1], vt[0], M.isNum(vt[2]) ? vt[2] : NaN];
         info.date = info.date || (attr(o, "timeStamp") || "").slice(0, 10);
         if (!net.points[tgt]) net.point(tgt);
         V.addTpsObservation(net, st, tgt, hz, M.isNum(z) ? z : 100, M.isNum(sd) ? sd : 0, ih, th, S, { set_id: sid, faces: two ? 2 : 1, prism, ref, meta });
@@ -172,7 +174,7 @@
       res.gnss[name] = res.gnss[name] || { x, y, H: Hn, formal_mm: [...formal, Math.sqrt(Ce[2][2]) * 1000], captivate: cap ? [cap[1], cap[0], cap[2]] : null, n: 0 };
       res.gnss[name].n++;
       const gref = setupId ? `${name}@${setupId}` : name;
-      const meta = { lat, lon, h, formal_mm: formal.map((v) => Math.round(v * 10) / 10), bezetting: setupId, epochs: f(attr(q, "numberOfEpochs") || attr(gp, "numberOfEpochs"), null) };
+      const meta = { lat, lon, h, formal_mm: formal.map((v) => Math.round(v * 10) / 10), bezetting: setupId, time: attr(gp, "timeStamp") || "", epochs: f(attr(q, "numberOfEpochs") || attr(gp, "numberOfEpochs"), null) };
       net.gnssXY(name, x, y, Math.sqrt(Cu[0][0]), Math.sqrt(Cu[1][1]), Cu[0][1], gref, meta);
       net.gnssH(name, Hn, sH, gref, meta);
       const p = net.points[name] || net.point(name);

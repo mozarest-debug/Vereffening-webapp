@@ -85,6 +85,7 @@
       name, sources: [], known: [], dims: "auto", settings: null, estimate_scale: false,
       exclude_refs: [], precheck: true, precheck_keep: [], renames: [], snooping: 0, snoop_keep: [],
       gnss_heights: "gebruiken", follow_captivate: false, overrides: {},
+      mc: { keuze: {}, splits: [], benadering: {} }, // Meetcheck: keuze per meting en gesplitste punten
     };
   }
 
@@ -224,7 +225,8 @@
           if (!ok) log.push(`    GNSS-bezettingen ${n}: verschil ligging ${f1(dxy, 0)} mm, hoogte ${f1(dh, 0)} mm (tolerantie ${f1(S.gnss_tol_xy_mm, 0)}/${f1(S.gnss_tol_h_mm, 0)} mm) → opnieuw meten of één bezetting uitschakelen`);
         }
         for (const w of imp.warnings) { log.push(`  waarschuwing: ${w}`); ck.warnings.push(w); }
-        const rej = [...new Set(imp.net.obs.filter((o) => o.meta && o.meta.captivate_use === false).map((o) => tag + o.ref))];
+        // Captivate zet aansluitmetingen van een vrije opstelling altijd zelf op "nee"; alleen gewone metingen zijn een keuze van de landmeter
+        const rej = [...new Set(imp.net.obs.filter((o) => o.meta && o.meta.captivate_use === false && o.meta.purpose === "normal").map((o) => tag + o.ref))];
         ck.captivateNo.push(...rej);
         if (Object.keys(imp.control).length) log.push(`    bekende punten in de job (Captivate 'control'): ${Object.keys(imp.control).length}`);
         R.repeat.push(...V.repeatCheck(imp.net).map((r) => ({ ...r, setup: tag + r.setup })));
@@ -351,7 +353,13 @@
       return r.coords;
     }
 
-    runStage(st, stageIndex) {
+    // Meetcheck: stap inlezen en controleren, zonder iets uit te schakelen of te vereffenen
+    meetcheck(stageIndex) {
+      const st = this.stages[stageIndex];
+      return this.runStage(st, stageIndex, true);
+    }
+
+    runStage(st, stageIndex, alleenCheck) {
       const S = { ...this.settings, ...(st.settings || {}) };
       const testing = new V.Testing(S.alpha0, S.beta0);
       const R = { name: st.name, log: [`=== Stap: ${st.name} ===`], coords: {}, r2: null, r1: null, r2_test: null, r1_test: null, net: null, error: null, stage: st,
@@ -383,7 +391,9 @@
           }
           for (const [f, t] of ren) if (known[t] && !known[f]) known[f] = known[t];
           const { net: sub0, lists: ctl0 } = this._load(src, S, known, R);
-          const sub = ren.size ? sub0.clone() : sub0;
+          const stok = Number(src.options && src.options.stok_mm) || 0;
+          const sub = ren.size || stok ? sub0.clone() : sub0; // sub0 zit in de cache: niet wijzigen
+          if (stok) { const k = V.MC.stokCorrectie(sub, stok); log.push(`${src.tag || src.name}: stok ${sg(stok, 0)} mm gecorrigeerd bij ${k} prismameting(en)`); }
           const ctl = ren.size && ctl0 ? renameLists({ ...ctl0 }, ren) : ctl0;
           nRen += renameNet(sub, ren);
           for (const [n, v] of Object.entries(ctl || {})) if (!(n in lists)) lists[n] = [...v];
@@ -409,6 +419,40 @@
           for (const o of net.obs) if (o.ref === rn.ref && o.to === rn.from) { o.to = rn.to; o.meta = { ...o.meta, hernoemd: rn.from }; k++; }
           if (k) { net.point(rn.to); log.push(`Hernoemd: ${rn.ref} ${rn.from} → ${rn.to} (${k} waarnemingen)`); }
         }
+        const mc = st.mc || {};
+        V.MC.splits(net, mc.splits, log);
+        const ben = Object.entries(mc.benadering || {}).filter(([n]) => net.points[n]);
+        if (ben.length) {
+          const was = Object.fromEntries(ben.map(([n]) => [n, [net.points[n].x, net.points[n].y]]));
+          for (const [n, xy] of ben) { net.points[n].x = xy[0]; net.points[n].y = xy[1]; }
+          // Staat dit punt vast (of telt het mee) op een andere ligging, dan mag de gemeten ligging de voorcontrole niet
+          // omzeilen: anders gaat de meting er wél in en trekt het punt het hele netwerk mee.
+          const proef = net.clone();
+          for (const rule of st.known) if (!rule.disabled) this._applyRule(proef, rule, lists, true, stageIndex);
+          for (const [n, ov] of Object.entries(st.overrides || {})) if (proef.points[n]) this._applyOverride(proef, n, ov, S);
+          for (const [n, xy] of ben) {
+            const q = proef.points[n], d = Math.hypot(q.x - xy[0], q.y - xy[1]);
+            if (q.status_xy !== "vrij" && d > 0.05) {
+              net.points[n].x = was[n][0]; net.points[n].y = was[n][1];
+              const w = `${n}: de bekende ligging ligt ${f1(d, 2)} m naast je meting, maar staat vast of telt mee. Gebruik van dit punt alleen de hoogte (1D), zie Meetcheck.`;
+              log.push("  waarschuwing: " + w); R.checks.warnings.push(w);
+            } else log.push(`Meetcheck: ${n} begint op de gemeten ligging (de ligging uit het bestand klopt niet)`);
+          }
+        }
+        if (alleenCheck) {
+          for (const rule of st.known) if (!rule.disabled) this._applyRule(net, rule, lists, true, stageIndex);
+          for (const [n, ov] of Object.entries(st.overrides || {})) if (net.points[n]) this._applyOverride(net, n, ov, S);
+          const tags = new Set([...(st.gnss_h_controle || []), ...srcs.filter((s) => s.options && s.options.gnss_h_ctrl).map((s) => s.tag)]);
+          const allesCtrl = st.gnss_heights === "controle";
+          if (allesCtrl || tags.size) net.removeObs((o) => o.kind === "GNSSH" && (allesCtrl || (o.meta && tags.has(o.meta.bron))));
+          // wat de gebruiker al had uitgezet, telt ook hier niet mee
+          const uit = new Set([...(st.exclude_refs || []), ...(st.follow_captivate ? R.checks.captivateNo : [])]);
+          R.uitgezet = uit.size ? new Set(net.obs.filter((o) => uit.has(o.ref)).map((o) => o.ref)).size : 0;
+          if (R.uitgezet) net.removeObs((o) => uit.has(o.ref));
+          R.net = net;
+          R.mc = V.MC.meetcheck(net, lists, S, testing, new Map(Object.entries(mc.benadering || {})));
+          return R;
+        }
         // uitschakelen
         let excl = [...(st.exclude_refs || [])];
         if (st.follow_captivate) excl.push(...R.checks.captivateNo);
@@ -418,6 +462,7 @@
           log.push(`Handmatig uitgeschakeld: ${n} waarnemingen`);
           if (warn) { log.push("  " + warn); R.checks.warnings.push(warn); }
         }
+        V.MC.keuzes(net, mc.keuze || {}, log);
         // voorcontrole
         if (st.precheck) {
           const keep = new Set(st.precheck_keep || []);
@@ -446,13 +491,14 @@
         }
         // GNSS-hoogtes alleen ter controle
         let gnsshCtrl = [];
+        const hCtrl = [...new Set([...(st.gnss_h_controle || []), ...srcs.filter((s) => s.options && s.options.gnss_h_ctrl).map((s) => s.tag)])];
         if (st.gnss_heights === "controle") {
           gnsshCtrl = net.obs.filter((o) => o.kind === "GNSSH");
           net.removeObs((o) => o.kind === "GNSSH");
           if (netTest) netTest.removeObs((o) => o.kind === "GNSSH");
-        } else if (st.gnss_h_controle && st.gnss_h_controle.length) {
+        } else if (hCtrl.length) {
           // GNSS-hoogtes van bepaalde bestanden (tags) alleen ter controle; de ligging blijft meedoen
-          const tags = new Set(st.gnss_h_controle);
+          const tags = new Set(hCtrl);
           const sel = (o) => o.kind === "GNSSH" && o.meta && tags.has(o.meta.bron);
           gnsshCtrl = net.obs.filter(sel);
           net.removeObs(sel);

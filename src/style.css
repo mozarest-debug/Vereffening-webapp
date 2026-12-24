@@ -223,3 +223,20 @@ pre.preview{margin:0;font-family:var(--mono);font-size:12.5px;background:var(--b
 .themepop .opt .pv i{display:block}
 .themepop .ft{border-top:1px solid var(--line);padding:10px 16px;font-size:13px;color:var(--mut)}
 @media print{.top,.stripe,.stalebar,.noprint{display:none!important}}
+
+/* ---- Meetcheck */
+.mcrij{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-start;padding:14px 16px;border-top:1px solid var(--line)}
+.mcrij:first-child{border-top:0}
+.mcrij>.badge{min-width:74px;text-align:center;margin-top:1px}
+.mcrij>.grow{flex:1 1 320px;min-width:0}
+.mcsub{font-size:14px;margin-top:6px}
+.mcgrid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px;align-items:start}
+.mcgrid.punt{grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr)}
+@media (max-width:980px){.mcgrid,.mcgrid.punt{grid-template-columns:minmax(0,1fr)}}
+.mclijst{position:relative;max-height:620px;overflow:auto}
+@media (max-width:980px){.mclijst{max-height:260px}}
+.mcst{display:flex;align-items:center;gap:8px;width:100%;min-height:58px;padding:8px 14px;border:0;border-top:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left}
+.mcst:first-child{border-top:0}
+.mcst.on{background:var(--accbg)}
+.mcsel{width:136px}
+.mcsel.aan{border-color:var(--acc);background:var(--accbg);font-weight:600}
